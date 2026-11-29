@@ -4,7 +4,7 @@
 // inside the Earth (pull the layers apart), the Solar System.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { t, lang } from './i18n.js?v=112';
+import { t, lang } from './i18n.js?v=113';
 
 const D2R = Math.PI / 180, TILT = 23.44 * D2R, TL = new THREE.TextureLoader();
 const tex = f => { const x = TL.load('textures/space/' + f); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
@@ -40,11 +40,11 @@ const dayLen = (latDeg, decl) => { const x = -Math.tan(latDeg * D2R) * Math.tan(
 
 export class ARLab {
   constructor(world) {
-    this.w = world; const root = this.el = document.createElement('div'); root.id = 'arLab'; root.hidden = true;
-    root.innerHTML = `<video id="arVideo" playsinline muted></video><div id="arCanvas"></div>
-      <div class="arTop"><b>🥽 ${t('AR Lab')}</b><div class="arModels">${[['seasons', '🌍☀️', 'Seasons'], ['moon', '🌓', 'Moon phases'], ['earth', '🕒', 'Earth now & time zones'], ['inside', '🌋', 'Inside the Earth'], ['solar', '🪐', 'Solar System']].map(([k, i, n]) => `<button data-m="${k}" title="${t(n)}">${i} <span>${t(n)}</span></button>`).join('')}</div><button id="arX">✕</button></div>
+    this.w = world; const root = this.el = document.createElement('div'); root.id = 'arLab'; root.hidden = true; root.__lab = this;
+    root.innerHTML = `<video id="arVideo" playsinline muted autoplay></video><div id="arCanvas"></div><canvas id="arHandC"></canvas>
+      <div class="arTop"><b>🥽 ${t('AR Lab')}</b><div class="arModels">${[['seasons', '🌍☀️', 'Seasons'], ['moon', '🌓', 'Moon phases'], ['earth', '🕒', 'Earth now & time zones'], ['inside', '🌋', 'Inside the Earth'], ['solar', '🪐', 'Solar System'], ['gravity', '🕳️', 'Gravity & time']].map(([k, i, n]) => `<button data-m="${k}" title="${t(n)}">${i} <span>${t(n)}</span></button>`).join('')}</div><button id="arX">✕</button></div>
       <div class="arBottom"><div id="arInfo"></div><div class="arCtl"><button id="arPlay">⏸</button><select id="arSpeed"><option value="0.3">0.3×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="15">15×</option></select>
-        <label><input type="checkbox" id="arLabels" checked> ${t('Labels')}</label><button id="arCam">📷 ${t('Camera')}</button><button id="arXR" hidden>🥽 ${t('Place in my room (AR)')}</button><button id="arMove" hidden>✥ ${t('Move')}</button></div>
+        <label><input type="checkbox" id="arLabels" checked> ${t('Labels')}</label><button id="arCam">📷 ${t('Camera')}</button><button id="arHand">✋ ${t('Hand control')}</button><button id="arXR" hidden>🥽 ${t('Place in my room (AR)')}</button><button id="arMove" hidden>✥ ${t('Move')}</button></div>
         <div class="arHint" id="arHint">${t('Drag to turn · pinch or wheel to zoom · two fingers (or right-drag) to move')}</div></div>`;
     document.body.appendChild(root);
     const r = this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.xr.enabled = true; r.outputColorSpace = THREE.SRGBColorSpace; root.querySelector('#arCanvas').appendChild(r.domElement);
@@ -60,6 +60,15 @@ export class ARLab {
     root.querySelector('#arLabels').onchange = e => this.stage.traverse(o => { if (o.isSprite && o.userData.lab) o.visible = e.target.checked; });
     root.querySelector('#arCam').onclick = () => this.camera(!this.stream);
     root.querySelector('#arXR').onclick = () => this.startXR();
+    root.querySelector('#arHand').onclick = () => this.hands(!this.hl);
+    // iPhone / iPad: stop Safari from zooming or scrolling the page so the fingers reach the 3D view
+    for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) root.addEventListener(ev, e => e.preventDefault(), { passive: false });
+    // backup for browsers that do not send pointer events to the 3D view: turn and zoom the model with plain touch events
+    const cv = r.domElement; cv.addEventListener('pointerdown', () => { this._ptr = true; }); let T0 = null;
+    cv.addEventListener('touchstart', e => { T0 = [...e.touches].map(k => [k.clientX, k.clientY]); }, { passive: true });
+    root.addEventListener('touchmove', e => { if (!e.target.closest('input,select,#arInfo')) e.preventDefault(); if (this._ptr || this.xr || !T0 || e.target !== cv) return;
+      const T = [...e.touches].map(k => [k.clientX, k.clientY]); if (T.length === 1 && T0.length === 1) { this.stage.rotation.y += (T[0][0] - T0[0][0]) * 0.01; this.stage.rotation.x = Math.max(-1.2, Math.min(1.2, this.stage.rotation.x + (T[0][1] - T0[0][1]) * 0.008)); }
+      else if (T.length === 2 && T0.length === 2) { const d = Math.hypot(T[0][0] - T[1][0], T[0][1] - T[1][1]), d0 = Math.hypot(T0[0][0] - T0[1][0], T0[0][1] - T0[1][1]); if (d0) this.stage.scale.multiplyScalar(Math.max(0.9, Math.min(1.1, d / d0))); } T0 = T; }, { passive: false });
     root.querySelector('#arMove').onclick = () => { this.placed = false; this.stage.visible = false; };
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-ar').then(ok => { root.querySelector('#arXR').hidden = !ok; }).catch(() => { });
     addEventListener('resize', () => this.resize());
@@ -72,10 +81,10 @@ export class ARLab {
   }
   resize() { const W = innerWidth, H = innerHeight; if (this.r.xr.isPresenting) return; this.r.setSize(W, H); this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); }
   open(model = 'seasons') { this.el.hidden = false; if (this.w) this.w.paused = true; this.resize(); this.load(this.model || model); this.clock = performance.now(); this.r.setAnimationLoop((ts, frame) => this.loop(frame)); }
-  close() { this.el.hidden = true; this.r.setAnimationLoop(null); this.camera(false); if (this.r.xr.getSession()) this.r.xr.getSession().end(); if (this.w) this.w.paused = false; }
-  async camera(on) { const v = this.el.querySelector('#arVideo');
-    if (!on) { if (this.stream) this.stream.getTracks().forEach(k => k.stop()); this.stream = null; v.srcObject = null; this.el.classList.remove('cam'); return; }
-    try { this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); v.srcObject = this.stream; await v.play(); this.el.classList.add('cam'); }
+  close() { this.el.hidden = true; this.r.setAnimationLoop(null); this.hands(false); this.camera(false); if (this.r.xr.getSession()) this.r.xr.getSession().end(); if (this.w) this.w.paused = false; }
+  async camera(on, facing = 'environment') { const v = this.el.querySelector('#arVideo');
+    if (!on) { if (this.stream) this.stream.getTracks().forEach(k => k.stop()); this.stream = null; v.srcObject = null; this.el.classList.remove('cam', 'mirror'); if (this.hl) this.hands(false); return; }
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); v.srcObject = this.stream; await v.play(); this.el.classList.add('cam'); this.el.classList.toggle('mirror', facing === 'user'); }
     catch (e) { this.info(`<b>${t('Camera not available')}</b>: ${String(e.message || e)}`); } }
   async startXR() {
     try { const s = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: this.el } });
@@ -85,10 +94,30 @@ export class ARLab {
       s.addEventListener('select', () => { if (!this.placed && this.reticle.visible) { this.stage.position.setFromMatrixPosition(this.reticle.matrix); this.stage.visible = true; this.placed = true; } });
       s.addEventListener('end', () => { this.xr = false; this.hts = null; this.reticle.visible = false; this.stage.visible = true; this.stage.position.set(0, 0, 0); this.stage.scale.setScalar(1); this.el.classList.remove('xr'); this.el.querySelector('#arMove').hidden = true; this.resize(); });
     } catch (e) { this.info(`<b>${t('AR could not start')}</b>: ${String(e.message || e)}`); } }
-  info(h) { this.el.querySelector('#arInfo').innerHTML = h; }
+  // hand control (MediaPipe Hands, runs in the browser): pinch thumb and index finger and move the hand to turn the model;
+  // pinch with both hands and pull them apart or together to zoom
+  async hands(on) { const b = this.el.querySelector('#arHand'), hc = this.el.querySelector('#arHandC');
+    if (!on) { if (this.hl) { try { this.hl.close(); } catch (e) { } } this.hl = null; b.classList.remove('on'); hc.getContext('2d').clearRect(0, 0, hc.width, hc.height); return; }
+    b.textContent = '⏳ ' + t('Loading hand tracking…');
+    try { const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', vision = await import(/* webpackIgnore: true */ V + '/vision_bundle.mjs'), fs = await vision.FilesetResolver.forVisionTasks(V + '/wasm');
+      this.hl = await vision.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2 });
+      if (!this.stream) await this.camera(true, 'user'); b.classList.add('on'); b.textContent = '✋ ' + t('Hand control'); this.info(`<b>✋ ${t('Hand control')}</b> · ${t('Hold your hand in front of the camera. Pinch thumb and index finger and move to turn the model; pinch with both hands and move them apart or together to zoom.')}`);
+    } catch (e) { this.hl = null; b.textContent = '✋ ' + t('Hand control'); this.info(`<b>${t('Hand tracking could not start')}</b>: ${String(e.message || e)}`); } }
+  handStep() { const v = this.el.querySelector('#arVideo'), now = performance.now(); if (!this.hl || !v.videoWidth || now - (this._ht || 0) < 60) return; this._ht = now;
+    let res; try { res = this.hl.detectForVideo(v, now); } catch (e) { return; }
+    const hc = this.el.querySelector('#arHandC'), W = hc.width = innerWidth, H = hc.height = innerHeight, g = hc.getContext('2d'), mir = this.el.classList.contains('mirror');
+    // video is shown with object-fit: cover; map image coordinates to the screen the same way
+    const sc = Math.max(W / v.videoWidth, H / v.videoHeight), ox = (W - v.videoWidth * sc) / 2, oy = (H - v.videoHeight * sc) / 2, P = p => [ (mir ? 1 - p.x : p.x) * v.videoWidth * sc + ox, p.y * v.videoHeight * sc + oy ];
+    const pinches = []; for (const lm of res.landmarks || []) { const size = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y) || 1, d = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) / size, on = d < 0.38, [x, y] = P({ x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 });
+      g.fillStyle = 'rgba(0,229,255,.8)'; for (const i of [4, 8, 12, 16, 20, 0]) { const [a, b2] = P(lm[i]); g.beginPath(); g.arc(a, b2, 5, 0, 7); g.fill(); }
+      g.strokeStyle = on ? '#ffe14d' : 'rgba(255,255,255,.6)'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, on ? 18 : 12, 0, 7); g.stroke(); if (on) pinches.push([x, y]); }
+    if (pinches.length === 1) { const [x, y] = pinches[0]; if (this._hp && this._hp.n === 1) { this.stage.rotation.y += (x - this._hp.x) / W * 5; this.stage.rotation.x = Math.max(-1.2, Math.min(1.2, this.stage.rotation.x + (y - this._hp.y) / H * 4)); } this._hp = { n: 1, x, y }; }
+    else if (pinches.length === 2) { const d = Math.hypot(pinches[0][0] - pinches[1][0], pinches[0][1] - pinches[1][1]); if (this._hp && this._hp.n === 2) this.stage.scale.multiplyScalar(Math.max(0.92, Math.min(1.08, d / this._hp.d))); this._hp = { n: 2, d }; }
+    else this._hp = null; }
+  info(h) { const x = this.el.querySelector('#arInfo'); x.innerHTML = `<button class="arFold" title="${t('Hide / show the text')}">${x.classList.contains('fold') ? '▴' : '▾'}</button>` + h; x.querySelector('.arFold').onclick = e => { x.classList.toggle('fold'); e.target.textContent = x.classList.contains('fold') ? '▴' : '▾'; }; }
   live(h) { const x = this.el.querySelector('#arLive'), n = performance.now(); if (x && n - (this._lv || 0) > 250) { this._lv = n; x.innerHTML = h; } }
   clear() { if (this.I) { this.I.dispose(); this.I = null; } this.stage.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.stage.clear(); this.upd = null; }
-  async load(m) { this.clear(); this.model = m; this.el.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); this.time = 0;
+  async load(m) { this.clear(); this.model = m; this.stage.rotation.set(0, 0, 0); if (!this.xr) { this.stage.scale.setScalar(1); const d = { gravity: (this.gview || 'gps') === 'gps' ? 1.9 : 1.4, solar: 1.4 }[m] || 1.25; this.cam.position.set(0, 0.5, 1).normalize().multiplyScalar(d); this.ctl.target.set(0, 0, 0); } this.el.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); this.time = 0;
     const S = this.stage, sunW = this.sunW, L = (s, en, km, h, col) => { const l = label(nm(en, km), h, col); l.userData.lab = true; l.visible = this.el.querySelector('#arLabels').checked; s.add(l); return l; };
     if (m === 'seasons') { // four Earths at the solstices and equinoxes, and one that travels through the year
       const sn = sun(0.09); S.add(sn); sunW.value.set(0, 0, 0); const R = 0.42; S.add(circle(R, 0, '#ffffff'));
@@ -115,7 +144,7 @@ export class ARLab {
       // the Moon as seen from Earth at eight places on its orbit
       PH.forEach(([en, km], k) => { if (k % 2) return; const a = k / 8 * 2 * Math.PI, l = L(S, en, km, 0.035, '#cfe3ff'); l.position.set((R + 0.13) * Math.cos(a), 0.05, -(R + 0.13) * Math.sin(a)); });
     }
-    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=112');
+    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=113');
       const cv = await TZ.tzCanvas(2048, { alpha: 0.28 }), ov = new THREE.Mesh(new THREE.SphereGeometry(0.2515, 96, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); ov.material.map.colorSpace = THREE.SRGBColorSpace; E.spin.add(ov);
       const pin = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.04, 10), new THREE.MeshBasicMaterial({ color: 0xff3355 })); const ll = (la, lo, r) => new THREE.Vector3(r * Math.cos(la * D2R) * Math.cos(lo * D2R), r * Math.sin(la * D2R), -r * Math.cos(la * D2R) * Math.sin(lo * D2R));
       pin.position.copy(ll(12.5, 105, 0.27)); pin.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), pin.position.clone().normalize().negate()); E.spin.add(pin);
@@ -126,12 +155,50 @@ export class ARLab {
         this.live(`${t('Phnom Penh')} <b>${String(ph.getUTCHours()).padStart(2, '0')}:${String(ph.getUTCMinutes()).padStart(2, '0')}</b> (UTC+7) · UTC ${new Date(now).toISOString().slice(11, 16)} · ${new Date(now + 7 * 36e5).toISOString().slice(0, 10)}`); };
       this.info(`<b>${t('Earth now & time zones')}</b> · <span id="arLive"></span> · ${t('time runs 1 hour per second (pause for now)')}<br>${t('Coloured bands are time zones; the yellow outline is UTC+7 (Cambodia). Day and night follow the real Sun.')}`);
     }
-    if (m === 'inside') { const M = await import('./interior.js?v=112'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
+    if (m === 'inside') { const M = await import('./interior.js?v=113'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
       const E = M.octant(new THREE.Vector3(0.3, 0.6, 1)); this.I = new M.Interior(M.INTERIORS.Earth, { E, parent: g, surface: U => M.cutMaterial(new THREE.MeshStandardMaterial({ map: tex('2k_earth_daymap.jpg'), roughness: 0.9 }), U) }); this.I.setOn(true); this.I.lab.hidden = true; this.I.speed = this.speed;
       this.info(`<b>${t('Inside the Earth')}</b> · ${t('Pull the layers apart')} <input type="range" id="arSplit" min="0" max="1" step="0.01" value="0" style="width:160px"><br>${t('Crust, mantle, liquid outer core, solid inner core at their true depths (PREM).')}`);
       this.el.querySelector('#arSplit').oninput = e => this.I.setSplit(+e.target.value);
       for (const ly of M.INTERIORS.Earth.layers) if (ly.r1 - ly.r0 > 0.1) { const l = L(g, ly.en, ly.km, 0.12); const mid = (ly.r0 + ly.r1) / 2; l.position.set(-1.35, mid * 1.2 - 0.2, 0); }
       this.upd = dt => { this.I.anim(dt); }; }
+    if (m === 'gravity') { // gravity bends space and slows time: GPS clocks, the rubber-sheet picture, light passing the Sun
+      const v = this.gview || 'gps', g = new THREE.Group(); S.add(g); const lineMat = new THREE.LineBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.55 });
+      const poly = pts => new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat);
+      const tabs = `<div class="arTabs">${[['gps', '🛰️ GPS clocks'], ['sheet', '🕳️ Rubber sheet'], ['light', '✨ Light past the Sun']].map(([k, n]) => `<button data-gv="${k}" class="${v === k ? 'on' : ''}">${t(n)}</button>`).join('')}</div>`;
+      if (v === 'gps') { const Re = 0.12; sunW.value.set(40, 10, 30); const E = earth(Re, sunW, { lines: false }); E.tilt.rotation.z = 0; g.add(E.tilt);
+        // space around the Earth drawn as a 3D grid pulled in towards it (strongly exaggerated)
+        const N = 7, A = 0.75, warp = p => { const r = p.length(); if (r < 1e-6) return p.clone(); return p.clone().multiplyScalar(Math.max(0.02, r - 0.028 / (r + 0.03)) / r); };
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (const ax of [0, 1, 2]) { const pts = []; for (let k = 0; k <= 60; k++) { const u = -A + 2 * A * k / 60, a = -A + 2 * A * i / (N - 1), b = -A + 2 * A * j / (N - 1);
+          pts.push(warp(ax === 0 ? new THREE.Vector3(u, a, b) : ax === 1 ? new THREE.Vector3(a, u, b) : new THREE.Vector3(a, b, u))); } g.add(poly(pts)); }
+        // true-scale orbits: ISS 420 km, GPS 20,200 km (26,560 km from the centre = 4.17 Earth radii)
+        const orb = (R, inc, col) => { const o = new THREE.Group(); o.rotation.x = inc; const c = circle(R, 0, col); o.add(c); const s = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 8), new THREE.MeshBasicMaterial({ color: col })); o.add(s); g.add(o); return { o, s, R }; };
+        const iss = orb(Re * 6791 / 6371, 51.6 * D2R, '#ffffff'), gps = orb(Re * 26560 / 6371, 55 * D2R, '#ffd84a'); L(iss.s, 'ISS', 'ISS', 0.03).position.y = 0.03; L(gps.s, 'GPS satellite', 'ផ្កាយរណប GPS', 0.035, '#ffe9a8').position.y = 0.04;
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.98, 1, 48), new THREE.MeshBasicMaterial({ color: 0xff4466, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })); const pp = new THREE.Vector3(Math.cos(12.5 * D2R) * Math.cos(105 * D2R), Math.sin(12.5 * D2R), -Math.cos(12.5 * D2R) * Math.sin(105 * D2R));
+        ring.position.copy(pp).multiplyScalar(Re * 1.003); ring.lookAt(pp.clone().multiplyScalar(2)); E.spin.add(ring); this.corr = this.corr ?? false;
+        this.upd = dt => { const days = this.time / 8; E.spin.rotation.y = days * 2 * Math.PI; iss.s.position.set(iss.R * Math.cos(days * 15.5 * 2 * Math.PI), 0, -iss.R * Math.sin(days * 15.5 * 2 * Math.PI)); gps.s.position.set(gps.R * Math.cos(days * 2.006 * 2 * Math.PI), 0, -gps.R * Math.sin(days * 2.006 * 2 * Math.PI));
+          const dt_us = this.corr ? 0 : 38.6 * days, err = 299792.458 * dt_us * 1e-6; ring.scale.setScalar(Math.max(1e-4, Math.min(0.08, err / 6371 * Re * 40)));
+          this.live(`<div class="arClocks"><div>⏱️ ${t('Clock on the ground')}<b>${t('day')} ${days.toFixed(2)}</b></div><div>🛰️ ${t('Clock on a GPS satellite')}<b>${this.corr ? '±0' : '+' + dt_us.toFixed(1)} µs</b></div><div>📍 ${t('Position error')}<b>${err < 1 ? Math.round(err * 1000) + ' m' : err.toFixed(1) + ' km'}</b></div></div>`); };
+        this.info(`${tabs}<b>${t('Gravity slows time')}</b> · ${t('Up at 20,200 km gravity is weaker, so GPS clocks run 45.7 µs a day faster; their speed (3.9 km/s) slows them 7.2 µs. Net: +38.6 µs a day. Radio signals travel 300 m per µs, so without a correction GPS would be wrong by about 11 km after one day.')}
+          <br><label><input type="checkbox" id="arCorr" ${this.corr ? 'checked' : ''}> ${t('Relativity correction (as in real GPS: satellite clocks are set to tick slightly slower before launch)')}</label><div id="arLive"></div><span class="arNote">${t('Grid: space drawn pulled in towards the Earth, hugely exaggerated. Red ring: size of the GPS error near Phnom Penh (×40).')}</span>`);
+        this.el.querySelector('#arCorr').onchange = e => { this.corr = e.target.checked; this.time = 0; }; }
+      if (v === 'sheet') { const ER = 0.09, y0 = -0.02, k = 0.03, a = 0.12, h = r => y0 - k / Math.sqrt(r * r + a * a) + k / Math.sqrt(0.8 * 0.8 + a * a);
+        const sheetMat = new THREE.LineBasicMaterial({ color: 0x7fb4ff, transparent: true, opacity: 0.7 }); for (let i = -10; i <= 10; i++) for (const ax of [0, 1]) { const pts = []; for (let k2 = 0; k2 <= 80; k2++) { const u = -0.8 + 1.6 * k2 / 80, c = i * 0.08, x = ax ? c : u, z = ax ? u : c; pts.push(new THREE.Vector3(x, h(Math.hypot(x, z)), z)); } g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), sheetMat)); }
+        sunW.value.set(10, 10, 10); const E = earth(ER, sunW, { lines: false }); E.tilt.rotation.z = 0; E.tilt.position.y = h(0) + ER; g.add(E.tilt);
+        const mo = new THREE.Mesh(new THREE.SphereGeometry(0.028, 32, 16), litMat(tex('2k_moon.jpg'), null, sunW)); g.add(mo); const R = 0.42;
+        this.upd = dt => { E.spin.rotation.y += dt * 0.5; const an = this.time * 0.5; mo.position.set(R * Math.cos(an), h(R) + 0.028, -R * Math.sin(an)); };
+        this.info(`${tabs}<b>${t('The rubber-sheet picture')}</b> · ${t('Mass curves spacetime and the Moon follows the curve, like a marble rolling round a bowl.')}<br><span class="arNote">⚠️ ${t('Only an analogy: it uses gravity (a ball rolling down) to explain gravity, and real spacetime also curves in time. The measurable part is the clocks (GPS clocks).')}</span>`); }
+      if (v === 'light') { sunW.value.set(0, 0, 0); const sn = sun(0.1); g.add(sn); sunW.value.set(0, 0, 0);
+        const star = new THREE.Vector3(0.62, 0.13, 0), mid = new THREE.Vector3(0, 0.13, 0), eye = new THREE.Vector3(-0.62, 0.13 - 0.62 * 0.2, 0); // the light grazes the Sun and turns towards it
+        const E = earth(0.05, { value: new THREE.Vector3(0, 0, 0) }, { lines: false }); E.tilt.position.copy(eye); E.tilt.rotation.z = 0; g.add(E.tilt);
+        const curve = new THREE.QuadraticBezierCurve3(star, mid, eye), path = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(80)), new THREE.LineBasicMaterial({ color: 0xffe9a8 })); g.add(path);
+        const dirIn = mid.clone().sub(eye).normalize(), seen = eye.clone().addScaledVector(dirIn, (star.x - eye.x) / dirIn.x); // looking back along the arriving light const dash = new THREE.Line(new THREE.BufferGeometry().setFromPoints([eye, seen]), new THREE.LineDashedMaterial({ color: 0x9fc8ff, dashSize: 0.03, gapSize: 0.02 })); dash.computeLineDistances(); g.add(dash);
+        const dot = (p, col, r = 0.015) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 8), new THREE.MeshBasicMaterial({ color: col })); s.position.copy(p); g.add(s); return s; };
+        dot(star, 0xffffff); const ghost = dot(seen, 0x9fc8ff, 0.013); const ph = dot(star, 0xfff2b0, 0.01);
+        L(g, 'Real position of the star', 'ទីតាំងពិតរបស់ផ្កាយ', 0.035).position.copy(star).add(new THREE.Vector3(0, 0.07, 0)); L(g, 'Where we see it', 'កន្លែងដែលយើងឃើញ', 0.035, '#bfe0ff').position.copy(ghost.position).add(new THREE.Vector3(0, 0.07, 0)); L(g, 'Earth', 'ផែនដី', 0.03).position.copy(eye).add(new THREE.Vector3(0, 0.08, 0));
+        this.upd = dt => { const u = (this.time * 0.25) % 1; ph.position.copy(curve.getPoint(u)); };
+        this.info(`${tabs}<b>${t('Light bends round the Sun')}</b> · ${t('Starlight passing the edge of the Sun is bent by 1.75 arcseconds (here exaggerated about 100,000 times), so the star seems shifted. Measured in the solar eclipse of 1919, it was the first proof of Einstein’s general relativity.')}`); }
+      this.el.querySelectorAll('[data-gv]').forEach(b => b.onclick = () => { this.gview = b.dataset.gv; this.load('gravity'); });
+    }
     if (m === 'solar') { const sn = sun(0.07); S.add(sn); sunW.value.set(0, 0, 0);
       const P = [['Mercury', 'ពុធ', 0.39, 0.24, 0.012, '2k_mercury.jpg'], ['Venus', 'សុក្រ', 0.72, 0.62, 0.02, '2k_venus_atmosphere.jpg'], ['Earth', 'ផែនដី', 1, 1, 0.021, '2k_earth_daymap.jpg'], ['Mars', 'អង្គារ', 1.52, 1.88, 0.015, '2k_mars.jpg'], ['Jupiter', 'ព្រហស្បតិ៍', 5.2, 11.86, 0.045, '2k_jupiter.jpg'], ['Saturn', 'សៅរ៍', 9.54, 29.46, 0.038, '2k_saturn.jpg'], ['Uranus', 'អ៊ុយរ៉ានុស', 19.2, 84, 0.028, '2k_uranus.jpg'], ['Neptune', 'ណិបទូន', 30.1, 164.8, 0.027, '2k_neptune.jpg']];
       this.pl = P.map(([en, km, au, yr, r, f], i) => { const R = 0.1 + Math.sqrt(au) * 0.085, m2 = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), litMat(tex(f), null, sunW)); S.add(circle(R, 0, '#5b6b84')); S.add(m2);
@@ -142,7 +209,7 @@ export class ARLab {
   }
   loop(frame) {
     const now = performance.now(), dt = Math.min(0.1, (now - this.clock) / 1000) * (this.playing ? this.speed : 0); this.clock = now; this.time += dt;
-    if (this.upd) this.upd(dt);
+    if (this.upd) this.upd(dt); if (this.hl) this.handStep();
     if (frame && this.hts && !this.placed) { const rs = this.r.xr.getReferenceSpace(), hits = frame.getHitTestResults(this.hts); if (hits.length) { this.reticle.visible = true; this.reticle.matrix.fromArray(hits[0].getPose(rs).transform.matrix); } else this.reticle.visible = false; }
     else this.reticle.visible = false;
     if (!this.r.xr.isPresenting) this.ctl.update(); this.r.render(this.scene, this.cam);
