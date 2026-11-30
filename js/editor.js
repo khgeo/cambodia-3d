@@ -2,9 +2,9 @@
 // Features are kept in lon/lat in this browser (localStorage), rebuilt whenever the scene is rebuilt,
 // drivable (new roads join the Drive network) and exportable / importable as GeoJSON.
 import * as THREE from 'three';
-import { RoadNet } from './modes.js?v=113';
-import { instTrees } from './vegetation.js?v=113';
-import { makeBuildingMaterial } from './shaders.js?v=113';
+import { RoadNet } from './modes.js?v=114';
+import { instTrees } from './vegetation.js?v=114';
+import { makeBuildingMaterial } from './shaders.js?v=114';
 
 const KEY = 'cambodia3d.edits.v1';
 export const ROAD_TYPES = {
@@ -18,7 +18,29 @@ export const ROAD_TYPES = {
 export const ROOFS = { gable: 'Gable', hip: 'Hip', flat: 'Flat' };
 export const WALLS = { '#e9e4d8': 'White', '#efe2c9': 'Cream', '#d9b48a': 'Yellow', '#a07a55': 'Wood', '#c8d3d6': 'Blue-grey', '#c97b63': 'Terracotta' };
 export const ROOF_COLS = { '#a8452f': 'Red tile', '#8a8f94': 'Zinc', '#3e6b98': 'Blue', '#2f5e4b': 'Green', '#c9c6bf': 'Concrete' };
-export const TREES = { coco: 'Coconut palm', sugarA: 'Sugar palm (Thnot)', round: 'Mango / round tree', tall: 'Tall tree', wide: 'Wide tree (rain tree)', bush: 'Bush' };
+export const TREES = { coco: 'Coconut palm', sugarA: 'Sugar palm (Thnot)', round: 'Mango / round tree', tall: 'Tall tree', wide: 'Wide tree (rain tree)', bush: 'Bush',
+  cashew: 'Cashew (adult)', cashewYoung: 'Cashew (young, 3–4 years)', cashewOld: 'Cashew (old)' };
+// orchards: a polygon filled with rows of trees (Rupa 3D cashew models), rows along the longest side of the outline
+export const ORCHARDS = { cashew: 'Cashew (adult)', cashewYoung: 'Cashew (young, 3–4 years)', cashewOld: 'Cashew (old)', mixed: 'Cashew (mixed ages)' };
+export const SPACINGS = { 6: '6 × 6 m', 7: '7 × 7 m', 8: '8 × 8 m', 10: '10 × 10 m', 12: '12 × 12 m' };
+const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+// tree positions [x, z, kind] for an orchard ring (in scene metres)
+export function orchardPoints(P, kind, sp, seed) {
+  const r = seeded(seed), out = []; let best = 0, ux = 1, uz = 0;
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b.x - a.x, b.z - a.z); if (L > best) { best = L; ux = (b.x - a.x) / L; uz = (b.z - a.z) / L; } }
+  const vx = -uz, vz = ux; let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (const p of P) { const u = p.x * ux + p.z * uz, v = p.x * vx + p.z * vz; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const edge = Math.min(sp * 0.45, 3);
+  for (let v = v0 + edge; v <= v1 - edge * 0.5; v += sp) for (let u = u0 + edge; u <= u1 - edge * 0.5; u += sp) {
+    const x = u * ux + v * vx + (r() - 0.5) * 0.6, z = u * uz + v * vz + (r() - 0.5) * 0.6; if (!inside(P, x, z)) continue;
+    let near = Infinity; for (let i = 0; i < P.length; i++) near = Math.min(near, segDist(P[i], P[(i + 1) % P.length], x, z)); if (near < edge * 0.8) continue;
+    const q = r(), k = kind === 'mixed' ? (q < 0.2 ? 'cashewYoung' : q < 0.85 ? 'cashew' : 'cashewOld') : kind;
+    if (r() < 0.03) continue; // a few gaps where a tree died
+    out.push([x, z, k, 0.85 + r() * 0.3]); if (out.length >= 4000) break;
+  }
+  return out;
+}
 
 function roadTexture(type) {
   const T = ROAD_TYPES[type], c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
@@ -38,7 +60,7 @@ export class Editor {
   constructor(world) {
     this.w = world; this.group = new THREE.Group(); this.preview = new THREE.Group(); this.tool = 'road'; this.verts = []; this.active = false;
     this.snapOn = true;
-    this.opts = { road: 'residential', floors: 1, roof: 'gable', wall: '#e9e4d8', roofC: '#a8452f', tree: 'coco', rect: true, stilt: false };
+    this.opts = { road: 'residential', floors: 1, roof: 'gable', wall: '#e9e4d8', roofC: '#a8452f', tree: 'coco', rect: true, stilt: false, orchard: 'cashew', spacing: 8 };
     try { this.features = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { this.features = []; }
     this.tex = {};
   }
@@ -99,7 +121,7 @@ export class Editor {
     const t = this.tool;
     if (t !== 'delete' && this.hoverPt && Math.hypot(this.hoverPt.x - x, this.hoverPt.z - z) < 30) { x = this.hoverPt.x; z = this.hoverPt.z; }
     else if (t !== 'delete') { const p = this.snap(x, z, this.tapTol || 3); x = p.x; z = p.z; }
-    if ((t === 'building' && !this.opts.rect || t === 'pond') && this.verts.length >= 3 && Math.hypot(this.verts[0].x - x, this.verts[0].z - z) < 0.01) { this.finish(); return; }
+    if ((t === 'building' && !this.opts.rect || t === 'pond' || t === 'orchard') && this.verts.length >= 3 && Math.hypot(this.verts[0].x - x, this.verts[0].z - z) < 0.01) { this.finish(); return; }
     if (t === 'delete') { this.deleteNear(x, z); return; }
     if (t === 'tree') { this.addFeature({ type: 'tree', coords: [this.ll(x, z)], props: { kind: this.opts.tree, s: 0.85 + Math.random() * 0.4 } }); return; }
     this.verts.push({ x, z });
@@ -121,6 +143,7 @@ export class Editor {
       this.addFeature({ type: 'building', coords: ring.map(p => this.ll(p.x, p.z)), props: { floors: this.opts.floors, roof: this.opts.roof, wall: this.opts.wall, roofC: this.opts.roofC, stilt: this.opts.stilt } }); ok = true;
     }
     if (t === 'pond' && V.length >= 3) { this.addFeature({ type: 'pond', coords: V.map(p => this.ll(p.x, p.z)), props: {} }); ok = true; }
+    if (t === 'orchard' && V.length >= 3) { this.addFeature({ type: 'orchard', coords: V.map(p => this.ll(p.x, p.z)), props: { kind: this.opts.orchard, sp: +this.opts.spacing || 8 } }); ok = true; }
     this.verts = []; this.drawPreview(); this.onChange && this.onChange(); return ok;
   }
   addFeature(f) { f.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); this.features.push(f); this.save(); this.rebuild(); this.onChange && this.onChange(); }
@@ -130,7 +153,7 @@ export class Editor {
       if (!this.inAOI(f)) continue; const P = f.coords.map(c => this.xz(c));
       let d = Infinity;
       if (f.type === 'tree') d = Math.hypot(P[0].x - x, P[0].z - z);
-      else { if ((f.type === 'building' || f.type === 'pond') && inside(P, x, z)) d = 0; for (let i = 0; i < P.length - 1 + (f.type === 'road' ? 0 : 1); i++) d = Math.min(d, segDist(P[i], P[(i + 1) % P.length], x, z)); }
+      else { if ((f.type === 'building' || f.type === 'pond' || f.type === 'orchard') && inside(P, x, z)) d = 0; for (let i = 0; i < P.length - 1 + (f.type === 'road' ? 0 : 1); i++) d = Math.min(d, segDist(P[i], P[(i + 1) % P.length], x, z)); }
       if (d < bd) { bd = d; best = f; }
     }
     if (!best) return false; this.features = this.features.filter(f => f !== best); this.save(); this.rebuild(); this.onChange && this.onChange(); return true;
@@ -141,7 +164,7 @@ export class Editor {
     const w = this.w; if (!w.D || !w.hAt) return; this.snapIdx = null;
     this.group.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); this.group.clear();
     if (!this.group.parent) w.root.add(this.group); if (!this.preview.parent) w.root.add(this.preview);
-    const here = this.features.filter(f => this.inAOI(f)), roads = here.filter(f => f.type === 'road'), blds = here.filter(f => f.type === 'building'), trees = here.filter(f => f.type === 'tree'), ponds = here.filter(f => f.type === 'pond');
+    const here = this.features.filter(f => this.inAOI(f)), roads = here.filter(f => f.type === 'road'), blds = here.filter(f => f.type === 'building'), trees = here.filter(f => f.type === 'tree'), ponds = here.filter(f => f.type === 'pond'), orchards = here.filter(f => f.type === 'orchard');
     // roads: draped ribbon on a smoothed long profile; joined to the drive network
     const netRoads = [];
     for (const f of roads) {
@@ -162,10 +185,14 @@ export class Editor {
       for (const b of list) this.block(b.ring);
     }
     // trees: the same instanced models as the image-derived forest
-    if (trees.length) {
+    if (trees.length || orchards.length) {
       const L = {}; for (const f of trees) { const p = this.xz(f.coords[0]); (L[f.props.kind] = L[f.props.kind] || []).push([p.x, p.z, f.props.kind === 'bush' ? 1.4 : (f.props.s || 1) * (f.props.kind.length > 4 && !f.props.kind.startsWith('sugar') ? 1 : 1) * (['round', 'tall', 'wide'].includes(f.props.kind) ? 3.2 : 1)]); }
-      for (const m of instTrees(L, { hAt: w.hAt, pxAt: w.D.pxAt, rnd: Math.random })) { m.castShadow = true; this.group.add(m); }
+      // orchards: rows of cashew trees inside the outline (the same trees every time: seeded from the orchard's id)
+      for (const f of orchards) { const P = f.coords.map(c => this.xz(c)); for (const [x, z, k, s] of orchardPoints(P, f.props.kind || 'cashew', +f.props.sp || 8, hashStr(f.id || 'o'))) (L[k] = L[k] || []).push([x, z, s]); }
+      const rnd = seeded(hashStr(trees.map(f => f.id).join('') + orchards.length));
+      for (const m of instTrees(L, { hAt: w.hAt, pxAt: w.D.pxAt, rnd, onRupa: () => this.rebuild() })) { m.castShadow = true; this.group.add(m); }
     }
+    for (const f of orchards) { const P = f.coords.map(c => this.xz(c)); const rim = new THREE.Line(new THREE.BufferGeometry().setFromPoints([...P, P[0]].map(p => new THREE.Vector3(p.x, w.hAt(p.x, p.z) + 0.08, p.z))), new THREE.LineBasicMaterial({ color: 0x8a6a3f })); this.group.add(rim); }
     // ponds: flat water at the lowest bank height, using the scene's water material (reflections, depth colour)
     for (const f of ponds) {
       const P = f.coords.map(c => this.xz(c)); let lo = Infinity; for (const p of P) lo = Math.min(lo, w.hAt(p.x, p.z));
@@ -224,7 +251,7 @@ export class Editor {
       if (g.type === 'LineString') add('road', g.coordinates.map(c => c.slice(0, 2)), { road: ROAD_TYPES[p.road] ? p.road : p.highway && ROAD_TYPES[p.highway] ? p.highway : 'residential' });
       if (g.type === 'MultiLineString') g.coordinates.forEach(l => add('road', l.map(c => c.slice(0, 2)), { road: ROAD_TYPES[p.road] ? p.road : 'residential' }));
       const poly = rings => { const r = rings[0].map(c => c.slice(0, 2)); if (r.length > 3 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1]) r.pop();
-        if (kind === 'pond' || p.natural === 'water') add('pond', r, {}); else add('building', r, { floors: +p.floors || +p['building:levels'] || 1, roof: ROOFS[p.roof] ? p.roof : 'gable', wall: p.wall || '#e9e4d8', roofC: p.roofC || '#a8452f', stilt: !!p.stilt }); };
+        if (kind === 'pond' || p.natural === 'water') add('pond', r, {}); else if (kind === 'orchard' || /cashew|orchard/i.test(p.landuse || '')) add('orchard', r, { kind: ORCHARDS[p.kind2 || p.orchard] ? (p.kind2 || p.orchard) : 'cashew', sp: +p.sp || 8 }); else add('building', r, { floors: +p.floors || +p['building:levels'] || 1, roof: ROOFS[p.roof] ? p.roof : 'gable', wall: p.wall || '#e9e4d8', roofC: p.roofC || '#a8452f', stilt: !!p.stilt }); };
       if (g.type === 'Polygon') poly(g.coordinates); if (g.type === 'MultiPolygon') g.coordinates.forEach(poly);
     }
     this.save(); this.rebuild(); this.onChange && this.onChange(); return n;

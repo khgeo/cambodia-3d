@@ -132,17 +132,25 @@ Export as GeoJSON. For planning and training from open data. Confirm by reconnai
 
 Tactical symbols: flags stand on their own staff (the foot of the staff is the point), labels can show your text, your text plus symbol names, or be hidden, and each symbol can have a direction (an arrow on the ground). Use ✎ Edit to change a placed symbol.
 
-## Digitize: your own roads, buildings, trees and ponds
+## Digitize: your own roads, buildings, trees, ponds and orchards
 **✏️ Digitize** opens the editor.
 - **Road:** tap along a route and choose the type (national, provincial, district, village street, laterite track or footpath). The road is draped on a smoothed long profile with shoulders and textured (asphalt with markings, concrete, laterite or dirt). Every new road joins the **Drive** network.
 - **Building:** a rectangle in 3 taps or any polygon, with floors, gable/hip/flat roof, wall and roof colours, and optional stilts (Khmer house). Built with the same builder as OSM buildings, so it has windows that light up at night.
-- **Tree:** coconut, sugar palm, mango/round, tall, rain tree or bush, using the same models as the forest.
+- **Tree:** coconut, sugar palm, mango/round, tall, rain tree or bush, using the same models as the forest, or **cashew** (young, adult, old) from [Rupa 3D Studio](https://khgeo.github.io/rupa-3d/).
 - **Pond:** water at bank level, with reflections.
+- **Orchard:** tap around a farm and it fills with rows of cashew trees (6–12 m spacing, rows along the longest side, a few gaps). Choose young, adult, old or mixed ages. Each tree is one of several Rupa 3D models, so the rows are not clones. GeoJSON polygons with `kind = orchard` or `landuse = cashew` import as orchards.
 - **Delete:** tap a feature to delete it.
 
 Edits are saved in the browser and can be exported or imported as **GeoJSON** (works with QGIS).
 
 New roads clear their way: trees, image houses and OpenStreetMap buildings under a road you draw are removed (and come back if you delete the road). The GeoPackage only holds what is still standing.
+
+## Rupa 3D models
+`models/rupa/` holds game-ready GLB models made with [Rupa 3D Studio](https://khgeo.github.io/rupa-3d/) (Smart Mesh, real size in metres):
+- **Rice hills** for all nine growth stages (germination → stubble). Within about 6 m of the camera (3.5 m on phones) the procedural rice is replaced by these, with textured blades and grains; further out the light procedural hills stay.
+- **Cashew trees**: two young (3–4 years), three adult and one old, used by Digitize → Tree and Orchard.
+
+To swap in your own, export a GLB from Rupa 3D with the same file name. Models load only when needed; if one is missing, the old plants are used.
 
 ## Houses from the image
 Houses face the nearest road (when two roads are near, the closer one wins).

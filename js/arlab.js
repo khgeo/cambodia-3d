@@ -4,7 +4,7 @@
 // inside the Earth (pull the layers apart), the Solar System.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { t, lang } from './i18n.js?v=113';
+import { t, lang } from './i18n.js?v=114';
 
 const D2R = Math.PI / 180, TILT = 23.44 * D2R, TL = new THREE.TextureLoader();
 const tex = f => { const x = TL.load('textures/space/' + f); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
@@ -144,7 +144,7 @@ export class ARLab {
       // the Moon as seen from Earth at eight places on its orbit
       PH.forEach(([en, km], k) => { if (k % 2) return; const a = k / 8 * 2 * Math.PI, l = L(S, en, km, 0.035, '#cfe3ff'); l.position.set((R + 0.13) * Math.cos(a), 0.05, -(R + 0.13) * Math.sin(a)); });
     }
-    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=113');
+    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=114');
       const cv = await TZ.tzCanvas(2048, { alpha: 0.28 }), ov = new THREE.Mesh(new THREE.SphereGeometry(0.2515, 96, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); ov.material.map.colorSpace = THREE.SRGBColorSpace; E.spin.add(ov);
       const pin = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.04, 10), new THREE.MeshBasicMaterial({ color: 0xff3355 })); const ll = (la, lo, r) => new THREE.Vector3(r * Math.cos(la * D2R) * Math.cos(lo * D2R), r * Math.sin(la * D2R), -r * Math.cos(la * D2R) * Math.sin(lo * D2R));
       pin.position.copy(ll(12.5, 105, 0.27)); pin.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), pin.position.clone().normalize().negate()); E.spin.add(pin);
@@ -155,7 +155,7 @@ export class ARLab {
         this.live(`${t('Phnom Penh')} <b>${String(ph.getUTCHours()).padStart(2, '0')}:${String(ph.getUTCMinutes()).padStart(2, '0')}</b> (UTC+7) · UTC ${new Date(now).toISOString().slice(11, 16)} · ${new Date(now + 7 * 36e5).toISOString().slice(0, 10)}`); };
       this.info(`<b>${t('Earth now & time zones')}</b> · <span id="arLive"></span> · ${t('time runs 1 hour per second (pause for now)')}<br>${t('Coloured bands are time zones; the yellow outline is UTC+7 (Cambodia). Day and night follow the real Sun.')}`);
     }
-    if (m === 'inside') { const M = await import('./interior.js?v=113'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
+    if (m === 'inside') { const M = await import('./interior.js?v=114'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
       const E = M.octant(new THREE.Vector3(0.3, 0.6, 1)); this.I = new M.Interior(M.INTERIORS.Earth, { E, parent: g, surface: U => M.cutMaterial(new THREE.MeshStandardMaterial({ map: tex('2k_earth_daymap.jpg'), roughness: 0.9 }), U) }); this.I.setOn(true); this.I.lab.hidden = true; this.I.speed = this.speed;
       this.info(`<b>${t('Inside the Earth')}</b> · ${t('Pull the layers apart')} <input type="range" id="arSplit" min="0" max="1" step="0.01" value="0" style="width:160px"><br>${t('Crust, mantle, liquid outer core, solid inner core at their true depths (PREM).')}`);
       this.el.querySelector('#arSplit').oninput = e => this.I.setSplit(+e.target.value);

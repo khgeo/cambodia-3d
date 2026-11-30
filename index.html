@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cambodia 3D Landscape</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/app.css?v=113">
+<link rel="stylesheet" href="css/app.css?v=114">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="importmap">
 {"imports":{
@@ -227,7 +227,7 @@
   <div id="editPanel" class="rpanel" hidden>
     <div class="row lphead"><b>✏️ Digitize</b><span id="edHint" class="hint"></span><button id="edMin" title="Hide / show">▴</button><button id="edClose" title="Close">✕</button></div>
     <div id="edContent">
-      <div class="row svtabs edtabs"><button data-et="road" class="on">🛣 Road</button><button data-et="building">🏠 Building</button><button data-et="tree">🌴 Tree</button><button data-et="pond">💧 Pond</button><button data-et="delete" title="Tap a feature to delete it">🗑</button></div>
+      <div class="row svtabs edtabs"><button data-et="road" class="on">🛣 Road</button><button data-et="building">🏠 Building</button><button data-et="tree">🌴 Tree</button><button data-et="pond">💧 Pond</button><button data-et="orchard" title="Cashew orchard">🌳 Orchard</button><button data-et="delete" title="Tap a feature to delete it">🗑</button></div>
       <div id="edHelp" class="svhelp"></div>
       <div class="edopt" data-for="road"><div class="row"><span>Type</span><select id="edRoad"></select></div></div>
       <div class="edopt" data-for="building">
@@ -236,12 +236,13 @@
         <div class="row"><label><input type="checkbox" id="edRect" checked> Rectangle (3 taps)</label><label><input type="checkbox" id="edStilt"> On stilts</label></div>
       </div>
       <div class="edopt" data-for="tree"><div class="row"><span>Kind</span><select id="edTree"></select></div></div>
+      <div class="edopt" data-for="orchard"><div class="row"><span>Trees</span><select id="edOrch"></select><span>Spacing</span><select id="edSp"></select></div></div>
       <div class="row"><label title="Snap to road centrelines and ends, building and house corners, your own features, survey points and parcels; squares corners to 90°"><input type="checkbox" id="edSnap" checked> 🧲 Snap</label><span id="edSnapKind" class="svhelp" style="margin:0"></span></div>
       <div class="row edact"><button id="edFinish" class="primary" title="Right-click or Enter also finishes">✓ Finish (right-click)</button><button id="edUndo">↶ Undo</button><button id="edCancel">✕ Cancel</button></div>
       <div class="svsec"><b>In this area</b> <span id="edCount"></span>
         <div class="row" style="margin-top:6px"><button id="edExport">⬇ GeoJSON</button><button id="edImport">⬆ Import</button><button id="edClear">🗑 Clear</button></div>
         <input type="file" id="edFile" accept=".geojson,.json" hidden>
-        <div class="svhelp">Saved in this browser. New roads can be driven on. Import works with GeoJSON from QGIS (lines → roads, polygons → buildings, points → trees).</div>
+        <div class="svhelp">Saved in this browser. New roads can be driven on. Import works with GeoJSON from QGIS (lines → roads, polygons → buildings, points → trees; polygons with kind = orchard or landuse = cashew → orchards).</div>
       </div>
     </div>
   </div>
@@ -691,6 +692,6 @@
   <div id="progress" hidden><div class="spin"></div><span id="progressText">Loading…</span></div>
   <button id="creditBtn" title="Show / hide the data credits">ⓘ</button><div id="credit"></div>
 </section>
-<script type="module" src="js/app.js?v=113"></script>
+<script type="module" src="js/app.js?v=114"></script>
 </body>
 </html>

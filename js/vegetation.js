@@ -1,11 +1,12 @@
 // Trees (leafy species, sugar & coconut palms, bushes) placed from imagery canopy, and a near-camera
 // field of grass, rice and forest understory that follows the viewer.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js?v=113';
-import { mulberry32 } from './geo.js?v=113';
-import { makeGrassMaterial } from './shaders.js?v=113';
-import { foliageTextures, sugarPalmGeo, leafyTree, understoryKit } from './foliage.js?v=113';
-import { FARM, riceHill, sennaGeo, bananaGeo, lilyGeo } from './ricefield.js?v=113';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js?v=114';
+import { mulberry32 } from './geo.js?v=114';
+import { makeGrassMaterial } from './shaders.js?v=114';
+import { foliageTextures, sugarPalmGeo, leafyTree, understoryKit } from './foliage.js?v=114';
+import { FARM, riceHill, sennaGeo, bananaGeo, lilyGeo } from './ricefield.js?v=114';
+import { RUPA_RICE, RUPA_TREES, rupaReady, rupaInstances, loadRupa, rupaFailed } from './rupakit.js?v=114';
 
 let TEX = null;
 const texs = () => TEX || (TEX = foliageTextures());
@@ -82,7 +83,7 @@ export function buildTrees(ctx) {
   return { meshes: instTrees(L, ctx), counts: { round: L.round.length, tall: L.tall.length, wide: L.wide.length, bush: L.bush.length, sugar: L.sugarA.length + L.sugarB.length, coco: L.coco.length } };
 }
 // instanced tree meshes for lists of [x, z, scale] per kind (used for the image-derived forest and for trees the user plants)
-export function instTrees(L, ctx) {
+export function instTrees(L, ctx) { // L: { kind: [[x, z, scale], …] }; ctx.onRupa() is called when Rupa models finish loading
   const { hAt, pxAt } = ctx, rnd = ctx.rnd || Math.random;
   const T = texs(), U = understoryKit();
   const kinds = {
@@ -92,6 +93,18 @@ export function instTrees(L, ctx) {
   };
   const meshes = [], d = new THREE.Object3D(), col = new THREE.Color(), ref = new THREE.Color(0x4f7d32);
   const lm = leafMat(T.leaf), sm = solidMat(), sds = windy(solidMat(THREE.DoubleSide), 'palm-wind'), cm = solidMat();
+  // Rupa 3D models (cashew): one variant per tree, real size in metres; until loaded (or if they fail) they show as round trees
+  L = { ...L }; const wait = new Set();
+  for (const kind of Object.keys(L)) {
+    const names = RUPA_TREES[kind]; if (!names || !L[kind] || !L[kind].length) continue; const list = L[kind]; delete L[kind];
+    const ready = names.map(n => rupaReady(n, WIND)).filter(Boolean); names.forEach(n => { if (!rupaReady(n, WIND) && !rupaFailed(n)) wait.add(n); });
+    if (!ready.length) { L.round = [...(L.round || []), ...list.map(([x, z, s]) => [x, z, 2.4 * s])]; continue; }
+    const byV = ready.map(() => []); list.forEach(t => byV[Math.floor(rnd() * ready.length) % ready.length].push(t));
+    ready.forEach((model, vi) => { const lst = byV[vi]; if (!lst.length) return; const parts = rupaInstances(model, lst.length);
+      lst.forEach(([x, z, s], k) => { const sc = s * (0.92 + rnd() * 0.16); d.position.set(x, hAt(x, z) - 0.05, z); d.rotation.set(0, rnd() * 6.28, (rnd() - 0.5) * 0.04); d.scale.set(sc, sc * (0.92 + rnd() * 0.16), sc); d.updateMatrix(); for (const m of parts) m.setMatrixAt(k, d.matrix); });
+      for (const m of parts) m.computeBoundingSphere(); meshes.push(...parts); });
+  }
+  if (wait.size && ctx.onRupa) Promise.all([...wait].map(n => loadRupa(n, WIND))).then(r => { if (r.some(Boolean)) ctx.onRupa(); });
   for (const [kind, list] of Object.entries(L)) {
     if (!list || !list.length) continue;
     const g = kinds[kind], parts = [], tint = [];
@@ -142,6 +155,7 @@ export class GrassField {
     const mat = makeGrassMaterial({ uTime });
     this.N = mobile ? 14000 : 42000;
     this.grass = new THREE.InstancedMesh(bladeTuft(9, 0.34, 0.022, 0.45, 1, 0x5f7f36, 0xd0e092), mat, this.N);
+    this.heroR = mobile ? 3.5 : 6; this.heroN = mobile ? 900 : 2600; this.hero = {}; // Rupa 3D rice hills within a few metres of the camera
     this.riceMat = mat; this.riceKind = 'vegetative'; this.rice = new THREE.InstancedMesh(riceHill('vegetative', 3), mat, this.N); // real rice hills (from Terrain to Blender)
     for (const m of [this.grass, this.rice]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; this.group.add(m); }
     // forest understory pools
@@ -167,6 +181,14 @@ export class GrassField {
     this.far = new THREE.InstancedMesh(bladeTuft(5, 0.4, 0.05, 0.4, 5, 0x5f7f36, 0xc8d888), mat, this.NF);
     this.far.count = 0; this.far.frustumCulled = false; this.far.receiveShadow = true; this.group.add(this.far);
     this.center = new THREE.Vector3(1e9, 0, 1e9); this.farCenter = new THREE.Vector3(1e9, 0, 1e9);
+  }
+  // Rupa rice for a stage kind: instanced parts once the model has loaded (null until then; the placement is redone when it arrives)
+  heroOf(kind) {
+    const name = RUPA_RICE[kind]; if (!name) return null; if (this.hero[name] !== undefined) return this.hero[name];
+    const model = rupaReady(name, WIND);
+    if (!model) { if (!rupaFailed(name) && !this.heroWait) { this.heroWait = loadRupa(name, WIND).then(() => { this.heroWait = null; this.center.set(1e9, 0, 1e9); }); } return null; }
+    const parts = rupaInstances(model, this.heroN, { cast: false }); for (const m of parts) { m.count = 0; m.frustumCulled = false; this.group.add(m); this.nearParts.push(m); }
+    return (this.hero[name] = { parts, n: 0 });
   }
   updateFar(target) {
     this.farCenter.copy(target);
@@ -204,16 +226,23 @@ export class GrassField {
     // rice hills in rows, 25 cm apart, inside the mapped fields (or the rice cells of the land cover); with Srae Monitor each field gets its own growth stage
     const ST = FM && FARM.stage, used = {}, meshOf = k => { if (k === kind && !ST) return this.rice; this.riceK = this.riceK || {}; let m = this.riceK[k];
       if (!m) { m = this.riceK[k] = new THREE.InstancedMesh(riceHill(k, 3), this.riceMat, this.N); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; this.group.add(m); this.nearParts.push(m); } return m; };
+    for (const H of Object.values(this.hero)) if (H) H.n = 0;
     { const sr = 0.25, Rr = Math.min(R, Math.sqrt(this.N * sr * sr / Math.PI)), tint = SEASON.kind !== 'image' || ST;
       for (let j = Math.floor((target.z - Rr) / sr); j <= Math.ceil((target.z + Rr) / sr) && nr < this.N; j++) for (let i = Math.floor((target.x - Rr) / sr); i <= Math.ceil((target.x + Rr) / sr) && nr < this.N; i++) {
         const rx = i * sr, rz = j * sr, dd = (rx - target.x) ** 2 + (rz - target.z) ** 2; if (dd > Rr * Rr || !inside(rx, rz) || masked(rx, rz)) continue;
         if (FM) { if (!FM.at(rx, rz)) continue; } else { const ci = Math.min(gw - 1, ((rx - X0) / C) | 0), cj = ((rz - Z0) / C) | 0; if (!(cls[cj * gw + ci] === 3 && splatRice[cj * gw + ci] > 0)) continue; }
         const fid = FM ? FM.at(rx, rz) : 0, k2 = ST ? ST[fid] || 'none' : kind; if (k2 === 'none') continue; // bare or flooded field: no plants
+        const hs0 = hash(i, j);
+        if (dd < this.heroR * this.heroR) { const H = this.heroOf(k2); if (H && H.n < this.heroN) { // close up: Rupa rice
+          const x = rx + (hs0 - .5) * 0.05, z = rz + (hash(j, i) - .5) * 0.05, sc = 0.88 + hs0 * 0.24; d.position.set(x, hAt(x, z) - (k2 === 'seedling' || k2 === 'germ' || k2 === 'leaf' ? 0 : 0.02), z); d.rotation.set(0, hs0 * 6.28, 0); d.scale.set(sc, sc * (0.9 + hash(i + 1, j) * 0.2), sc); d.updateMatrix();
+          col.setScalar(0.9 + hash(i, j + 3) * 0.2); if (fid) { const q = hash(fid * 0.37, fid * 1.91); col.r *= 0.9 + q * 0.15; col.b *= 0.85 + q * 0.2; }
+          for (const m of H.parts) { m.setMatrixAt(H.n, d.matrix); m.setColorAt(H.n, col); } H.n++; nr++; continue; } }
         const M = meshOf(k2), n2 = used[k2] || 0; if (n2 >= this.N) continue;
         const hs = hash(i, j), fade = 1 - Math.sqrt(dd) / Rr, x = rx + (hs - .5) * 0.05, z = rz + (hash(j, i) - .5) * 0.05, sc = (0.85 + hs * 0.3) * (0.7 + 0.3 * fade);
         d.position.set(x, hAt(x, z) - (k2 === 'seedling' || k2 === 'germ' || k2 === 'leaf' ? 0 : 0.02), z); d.rotation.set(0, hs * 6.28, 0); d.scale.set(sc, sc * (0.9 + hash(i + 1, j) * 0.2), sc); d.updateMatrix(); M.setMatrixAt(n2, d.matrix);
         if (tint) { col.setScalar(0.85 + hash(i, j + 3) * 0.3); if (fid) { const q = hash(fid * 0.37, fid * 1.91); col.r *= 0.82 + q * 0.3; col.b *= 0.75 + q * 0.4; } } else { const [r, g, b] = pxAt(x, z); col.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).multiplyScalar(2.6).lerp(WHITE, 0.35); }
         M.setColorAt(n2, col); used[k2] = n2 + 1; nr++; } }
+    for (const H of Object.values(this.hero)) if (H) for (const m of H.parts) { m.count = H.n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     for (const [k, m] of Object.entries(this.riceK || {})) { m.count = used[k] || 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     if (ST) used[kind] = 0; nr = used[kind] || 0;
     const sp = 0.42, i0 = Math.floor((target.x - R) / sp), i1 = Math.ceil((target.x + R) / sp), j0 = Math.floor((target.z - R) / sp), j1 = Math.ceil((target.z + R) / sp);
