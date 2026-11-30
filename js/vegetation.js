@@ -6,7 +6,8 @@ import { mulberry32 } from './geo.js?v=114';
 import { makeGrassMaterial } from './shaders.js?v=114';
 import { foliageTextures, sugarPalmGeo, leafyTree, understoryKit } from './foliage.js?v=114';
 import { FARM, riceHill, sennaGeo, bananaGeo, lilyGeo } from './ricefield.js?v=114';
-import { RUPA_RICE, RUPA_TREES, rupaReady, rupaInstances, loadRupa, rupaFailed } from './rupakit.js?v=114';
+import { RUPA_RICE, RUPA_TREES, RUPA_CROPS, rupaReady, rupaInstances, loadRupa, rupaFailed } from './rupakit.js?v=114';
+import { NO_RICE } from './ricefield.js?v=114';
 
 let TEX = null;
 const texs = () => TEX || (TEX = foliageTextures());
@@ -183,12 +184,28 @@ export class GrassField {
     this.center = new THREE.Vector3(1e9, 0, 1e9); this.farCenter = new THREE.Vector3(1e9, 0, 1e9);
   }
   // Rupa rice for a stage kind: instanced parts once the model has loaded (null until then; the placement is redone when it arrives)
-  heroOf(kind) {
-    const name = RUPA_RICE[kind]; if (!name) return null; if (this.hero[name] !== undefined) return this.hero[name];
+  heroOf(kind) { const name = RUPA_RICE[kind]; return name ? this.rupaPool(name, this.heroN, false) : null; }
+  rupaPool(name, N, cast) {
+    if (this.hero[name] !== undefined) return this.hero[name];
     const model = rupaReady(name, WIND);
-    if (!model) { if (!rupaFailed(name) && !this.heroWait) { this.heroWait = loadRupa(name, WIND).then(() => { this.heroWait = null; this.center.set(1e9, 0, 1e9); }); } return null; }
-    const parts = rupaInstances(model, this.heroN, { cast: false }); for (const m of parts) { m.count = 0; m.frustumCulled = false; this.group.add(m); this.nearParts.push(m); }
+    if (!model) { this.rupaWait = this.rupaWait || new Set(); if (!rupaFailed(name) && !this.rupaWait.has(name)) { this.rupaWait.add(name); loadRupa(name, WIND).then(() => { this.rupaWait.delete(name); this.center.set(1e9, 0, 1e9); }); } return null; }
+    const parts = rupaInstances(model, N, { cast }); for (const m of parts) { m.count = 0; m.frustumCulled = false; this.group.add(m); this.nearParts.push(m); }
     return (this.hero[name] = { parts, n: 0 });
+  }
+  // cassava (1 m rows, out to ~60 m) and vegetable beds (bok choy, 1 m beds with paths, out to ~25 m) on lots with that land use
+  placeCrops(target, inside, masked, hAt, d, col, hash) {
+    const FM = FARM.mask, FU = FARM.use; if (!FM || !FU) return; const mob = this.N < 20000, cap = mob ? 2500 : 9000;
+    const lots = new Set(Object.values(FU)); if (!lots.has('Cassava') && !lots.has('Vegetables')) return;
+    const put = (name, x, z, s, rot, tint) => { const P = this.rupaPool(name, cap, !name.startsWith('bokchoy')); if (!P || P.n >= cap) return; d.position.set(x, hAt(x, z) - 0.03, z); d.rotation.set(0, rot, 0); d.scale.set(s, s * (0.9 + tint * 0.2), s); d.updateMatrix(); col.setScalar(0.9 + tint * 0.2); for (const m of P.parts) { m.setMatrixAt(P.n, d.matrix); m.setColorAt(P.n, col); } P.n++; };
+    const pick = (use, fid, h) => { const C = RUPA_CROPS[use], young = hash(fid * 0.71, fid * 1.37) < 0.25, L = young ? C.young : C.grown; return L[Math.floor(h * L.length) % L.length]; };
+    if (lots.has('Cassava')) { const Rc = mob ? 35 : 60; for (let j = Math.floor(target.z - Rc); j <= target.z + Rc; j++) for (let i = Math.floor(target.x - Rc); i <= target.x + Rc; i++) {
+      if ((i - target.x) ** 2 + (j - target.z) ** 2 > Rc * Rc) continue; const h = hash(i * 1.3, j * 0.7), x = i + 0.5 + (h - 0.5) * 0.25, z = j + 0.5 + (hash(j, i) - 0.5) * 0.25;
+      if (!inside(x, z) || masked(x, z)) continue; const fid = FM.at(x, z); if (!fid || FU[fid] !== 'Cassava' || h < 0.04) continue;
+      put(pick('Cassava', fid, hash(i + 5, j + 3)), x, z, 0.85 + hash(i, j + 9) * 0.3, h * 40, hash(i + 2, j)); } }
+    if (lots.has('Vegetables')) { const Rv = mob ? 15 : 25, sp = 0.25; for (let j = Math.floor((target.z - Rv) / sp); j <= (target.z + Rv) / sp; j++) { if (((j % 6) + 6) % 6 >= 4) continue; // 1 m beds, 0.5 m paths
+      for (let i = Math.floor((target.x - Rv) / sp); i <= (target.x + Rv) / sp; i++) { const x = i * sp, z = j * sp; if ((x - target.x) ** 2 + (z - target.z) ** 2 > Rv * Rv || !inside(x, z) || masked(x, z)) continue;
+        const fid = FM.at(x, z); if (!fid || FU[fid] !== 'Vegetables') continue; const h = hash(i * 0.9, j * 1.1); if (h < 0.06) continue;
+        put(pick('Vegetables', fid, hash(i + 7, j)), x + (h - 0.5) * 0.04, z + (hash(j, i) - 0.5) * 0.04, 0.85 + hash(i, j + 4) * 0.3, h * 40, hash(i + 1, j + 1)); } } }
   }
   updateFar(target) {
     this.farCenter.copy(target);
@@ -232,6 +249,7 @@ export class GrassField {
         const rx = i * sr, rz = j * sr, dd = (rx - target.x) ** 2 + (rz - target.z) ** 2; if (dd > Rr * Rr || !inside(rx, rz) || masked(rx, rz)) continue;
         if (FM) { if (!FM.at(rx, rz)) continue; } else { const ci = Math.min(gw - 1, ((rx - X0) / C) | 0), cj = ((rz - Z0) / C) | 0; if (!(cls[cj * gw + ci] === 3 && splatRice[cj * gw + ci] > 0)) continue; }
         const fid = FM ? FM.at(rx, rz) : 0, k2 = ST ? ST[fid] || 'none' : kind; if (k2 === 'none') continue; // bare or flooded field: no plants
+        if (fid && FARM.use && NO_RICE[FARM.use[fid]]) continue; // cassava, vegetables, orchards…: placed below / by the world
         const hs0 = hash(i, j);
         if (dd < this.heroR * this.heroR) { const H = this.heroOf(k2); if (H && H.n < this.heroN) { // close up: Rupa rice
           const x = rx + (hs0 - .5) * 0.05, z = rz + (hash(j, i) - .5) * 0.05, sc = 0.88 + hs0 * 0.24; d.position.set(x, hAt(x, z) - (k2 === 'seedling' || k2 === 'germ' || k2 === 'leaf' ? 0 : 0.02), z); d.rotation.set(0, hs0 * 6.28, 0); d.scale.set(sc, sc * (0.9 + hash(i + 1, j) * 0.2), sc); d.updateMatrix();
@@ -242,6 +260,7 @@ export class GrassField {
         d.position.set(x, hAt(x, z) - (k2 === 'seedling' || k2 === 'germ' || k2 === 'leaf' ? 0 : 0.02), z); d.rotation.set(0, hs * 6.28, 0); d.scale.set(sc, sc * (0.9 + hash(i + 1, j) * 0.2), sc); d.updateMatrix(); M.setMatrixAt(n2, d.matrix);
         if (tint) { col.setScalar(0.85 + hash(i, j + 3) * 0.3); if (fid) { const q = hash(fid * 0.37, fid * 1.91); col.r *= 0.82 + q * 0.3; col.b *= 0.75 + q * 0.4; } } else { const [r, g, b] = pxAt(x, z); col.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).multiplyScalar(2.6).lerp(WHITE, 0.35); }
         M.setColorAt(n2, col); used[k2] = n2 + 1; nr++; } }
+    this.placeCrops(target, inside, masked, hAt, d, col, hash);
     for (const H of Object.values(this.hero)) if (H) for (const m of H.parts) { m.count = H.n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     for (const [k, m] of Object.entries(this.riceK || {})) { m.count = used[k] || 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     if (ST) used[kind] = 0; nr = used[kind] || 0;

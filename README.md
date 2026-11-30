@@ -149,8 +149,9 @@ New roads clear their way: trees, image houses and OpenStreetMap buildings under
 `models/rupa/` holds game-ready GLB models made with [Rupa 3D Studio](https://khgeo.github.io/rupa-3d/) (Smart Mesh, real size in metres):
 - **Rice hills** for all nine growth stages (germination → stubble). Within about 6 m of the camera (3.5 m on phones) the procedural rice is replaced by these, with textured blades and grains; further out the light procedural hills stay.
 - **Cashew trees**: two young (3–4 years), three adult and one old, used by Digitize → Tree and Orchard.
+- **Cassava** (young, mid, tall; one to three stems with red petioles) and **bok choy** (young and grown), planted on lots by land use.
 
-**Lots with a land use.** In Field Boundaries → a lot's *Land use*: **Cashew** fills the lot with rows of cashew trees (8 m, mostly adult with some young and old), **Fruit trees / orchard** with rows of round fruit trees (9 m). The image-derived trees inside those lots are hidden so the rows replace them. Cashew, fruit, cassava, vegetable and pond lots get no rice plants or paddy water.
+**Lots with a land use.** In Field Boundaries → a lot's *Land use*: **Cashew** fills the lot with rows of cashew trees (8 m, mostly adult with some young and old), **Fruit trees / orchard** with rows of round fruit trees (9 m). The image-derived trees inside those lots are hidden so the rows replace them. Cashew, fruit, cassava, vegetable and pond lots get no rice plants or paddy water. **Cassava** lots get cassava in 1 m rows (out to about 60 m from the camera) and **Vegetables** lots get bok choy in 1 m beds with paths (out to about 25 m); a quarter of the lots are freshly planted (young plants), the rest grown.
 
 To swap in your own, export a GLB from Rupa 3D with the same file name. Models load only when needed; if one is missing, the old plants are used.
 

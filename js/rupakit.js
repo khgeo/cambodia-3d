@@ -17,6 +17,11 @@ export const RUPA_TREES = {
   cashewOld: ['cashew_old_a', 'cashew_adult_b'],
 };
 export const isRupaTree = k => !!RUPA_TREES[k];
+// crops on lots by land use (Field Boundaries → Land owners): models for young and grown plants
+export const RUPA_CROPS = {
+  Cassava: { young: ['cassava_young'], grown: ['cassava_mid_a', 'cassava_mid_b', 'cassava_tall_a', 'cassava_tall_b'] },
+  Vegetables: { young: ['bokchoy_young'], grown: ['bokchoy_a', 'bokchoy_b'] },
+};
 
 const cache = new Map(), failed = new Set();
 let loader = null;
@@ -40,7 +45,7 @@ transformed.z += (sin(uWind * 1.1 + wph * 1.3) * 0.018 + cos(uWind * 2.9 + wph) 
 async function build(name, wind) {
   loader = loader || new GLTFLoader();
   const g = await loader.loadAsync(BASE + name + '.glb'), sc = g.scene; sc.updateMatrixWorld(true);
-  const isRice = name.startsWith('rice'), amp = isRice ? 1 : 0.35, byMat = new Map();
+  const isRice = name.startsWith('rice'), crop = /^(cassava|bokchoy)/.test(name), amp = isRice ? 1 : name.startsWith('cassava') ? 0.5 : name.startsWith('bokchoy') ? 0.25 : 0.35, byMat = new Map();
   sc.traverse(o => {
     if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
     const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
@@ -53,11 +58,11 @@ async function build(name, wind) {
     let geo = gs.length > 1 ? mergeGeometries(gs) : gs[0]; if (!geo) continue;
     if (!geo.attributes.normal) geo.computeVertexNormals();
     const alpha = src.alphaTest > 0 || src.transparent, leafy = alpha || /leav|leaf|panicle/i.test(k);
-    if (leafy && isRice) { const N = geo.attributes.normal; for (let i = 0; i < N.count; i++) { const v = new THREE.Vector3(N.getX(i), Math.abs(N.getY(i)) + 0.5, N.getZ(i)).normalize(); N.setXYZ(i, v.x, v.y, v.z); } } // soft, sky-lit blades
+    if (leafy && (isRice || crop)) { const N = geo.attributes.normal; for (let i = 0; i < N.count; i++) { const v = new THREE.Vector3(N.getX(i), Math.abs(N.getY(i)) + 0.5, N.getZ(i)).normalize(); N.setXYZ(i, v.x, v.y, v.z); } } // soft, sky-lit blades
     const m = new THREE.MeshStandardMaterial({ map: src.map || null, normalMap: src.normalMap || null, color: src.color ? src.color.clone() : 0xffffff, vertexColors: !!geo.attributes.color,
       roughness: Math.max(0.6, src.roughness ?? 0.85), metalness: 0, alphaTest: alpha ? 0.5 : 0, side: THREE.DoubleSide });
-    windMat(m, wind, amp, 'rupa-' + (isRice ? 'rice' : 'tree') + (alpha ? '-a' : ''));
-    const depth = windMat(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: alpha ? src.map : null, alphaTest: alpha ? 0.5 : 0 }), wind, amp, 'rupa-depth' + (isRice ? 'r' : 't') + (alpha ? 'a' : ''));
+    windMat(m, wind, amp, 'rupa-' + name.split('_')[0] + (alpha ? '-a' : ''));
+    const depth = windMat(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: alpha ? src.map : null, alphaTest: alpha ? 0.5 : 0 }), wind, amp, 'rupa-depth-' + name.split('_')[0] + (alpha ? 'a' : ''));
     geo.computeBoundingBox(); box.union(geo.boundingBox); parts.push({ geo, mat: m, depth, leafy });
   }
   if (!parts.length) throw new Error('empty model ' + name);
