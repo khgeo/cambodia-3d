@@ -150,6 +150,8 @@ New roads clear their way: trees, image houses and OpenStreetMap buildings under
 - **Rice hills** for all nine growth stages (germination → stubble). Within about 6 m of the camera (3.5 m on phones) the procedural rice is replaced by these, with textured blades and grains; further out the light procedural hills stay.
 - **Cashew trees**: two young (3–4 years), three adult and one old, used by Digitize → Tree and Orchard.
 
+**Lots with a land use.** In Field Boundaries → a lot's *Land use*: **Cashew** fills the lot with rows of cashew trees (8 m, mostly adult with some young and old), **Fruit trees / orchard** with rows of round fruit trees (9 m). The image-derived trees inside those lots are hidden so the rows replace them. Cashew, fruit, cassava, vegetable and pond lots get no rice plants or paddy water.
+
 To swap in your own, export a GLB from Rupa 3D with the same file name. Models load only when needed; if one is missing, the old plants are used.
 
 ## Houses from the image

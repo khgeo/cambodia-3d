@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as G from './geo.js?v=114';
 import { makeRoadMaterial, makeBuildingMaterial, makeTerrainMaterial, makeWaterMaterial } from './shaders.js?v=114';
 import { noiseTexture, waterNormals, detailTextures, balanceGains, enhanceCanvas, classify, wb } from './textures.js?v=114';
-import { buildTrees, GrassField, WIND } from './vegetation.js?v=114';
+import { buildTrees, GrassField, WIND, instTrees } from './vegetation.js?v=114';
 import { classify as khClassify, details as khDetails, powerLines, watBuilding, watWalls, watRoles } from './khmerbuild.js?v=114';
 import { RoadNet, Driver, Walker } from './modes.js?v=114';
 import { vehicleKit } from './vehicles.js?v=114';
@@ -18,7 +18,7 @@ import { human, cow, animMaterial, SHIRTS } from './people.js?v=114';
 import { loadUnderground, sampleLine, wallMesh } from './section.js?v=114';
 import { LayerStack } from './layers.js?v=114';
 import { Survey } from './survey.js?v=114';
-import { Editor } from './editor.js?v=114';
+import { Editor, orchardPoints } from './editor.js?v=114';
 import { Atmos } from './atmos.js?v=114';
 import { NightLights } from './lights.js?v=114';
 import { loadIO, detailedLandCover, lcCanvas, LC } from './landcover.js?v=114';
@@ -209,7 +209,7 @@ export class World {
 
   clearGeometry() {
     this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-    this.root.clear(); this.railMesh = this.bridgeMesh = this.waterMesh = this.buildingsMesh = this.roadMesh = null; this.sideWalls = null; this.vehicles = []; this.vehMeshes = []; this.driver = null; this.playerMesh = null;
+    this.root.clear(); this.orchardGroup = null; this._orchIn = this._corrDist = null; this.railMesh = this.bridgeMesh = this.waterMesh = this.buildingsMesh = this.roadMesh = null; this.sideWalls = null; this.vehicles = []; this.vehMeshes = []; this.driver = null; this.playerMesh = null;
   }
 
   /* ================================================================ LOAD */
@@ -1248,8 +1248,34 @@ export class World {
   async farmUpdate(fields) {
     const RF = this._rf || (this._rf = await import('./ricefield.js?v=114')); if (fields !== undefined) { this._farmFields = fields; RF.buildFieldMask(this, fields); if (this.grass) this.grass.center.set(1e9, 0, 1e9); }
     for (const k of ['paddyMesh', 'hayMesh']) if (this[k]) { this.root.remove(this[k]); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; }
-    const F = this._farmFields || this.fields; if (this.seasonKey === 'planting' && F && F.length) { this.paddyMesh = RF.paddyWater(this, F); if (this.paddyMesh) this.root.add(this.paddyMesh); }
+    const F = this._farmFields || this.fields; if (this.seasonKey === 'planting' && F && F.length) { this.paddyMesh = RF.paddyWater(this, F.filter(f => !RF.NO_RICE[f.land_use])); if (this.paddyMesh) this.root.add(this.paddyMesh); }
+    this.orchardUpdate(F);
     if (this.seasonKey === 'harvested') { this.hayMesh = RF.hayStacks(this); if (this.hayMesh) this.root.add(this.hayMesh); }
+  }
+  // lots marked Cashew or Fruit trees in Field Boundaries → Land owners: rows of trees (Rupa 3D cashew models) instead of rice,
+  // and the image-derived trees inside those lots are hidden so the rows replace them
+  orchardUpdate(F) {
+    const old = this.orchardGroup; if (old) { this.root.remove(old); old.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); this.orchardGroup = null; }
+    const KIND = { 'Cashew': ['mixed', 8], 'Fruit trees / orchard': ['round', 9] }, lots = (F || []).filter(f => KIND[f.land_use] && f.ring && f.ring.length > 2);
+    this._orchIn = null;
+    if (lots.length && this.D && this.hAt) {
+      const polys = lots.map(f => { const P = f.ring.map(([lo, la]) => ({ x: this.F.x(lo), z: this.F.z(la) })); let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } return { f, P, x0, x1, z0, z1 }; });
+      const inP = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
+      const L = {}; let seed = 17;
+      for (const { f, P } of polys) { const [kind, sp] = KIND[f.land_use]; seed = (seed * 31 + Math.round(P[0].x * 10) + Math.round(P[0].z * 7)) | 0;
+        for (const [x, z, k, sc] of orchardPoints(P, kind, sp, seed)) (L[k] = L[k] || []).push([x, z, k === 'round' ? sc * 2.6 : sc]); }
+      const g = new THREE.Group(); this.orchardGroup = g;
+      for (const m of instTrees(L, { hAt: this.hAt, pxAt: this.D.pxAt, rnd: G.mulberry32(seed), onRupa: () => { if (this.orchardGroup === g) this.orchardUpdate(this._farmFields || this.fields); } })) { m.castShadow = true; g.add(m); }
+      this.root.add(g);
+      this._orchIn = (x, z) => polys.some(q => x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && inP(q.P, x, z));
+    }
+    this.refreshTreeHide();
+  }
+  // image-derived trees: restore, then hide those near new roads (counted) and inside orchard lots (replaced by rows)
+  refreshTreeHide() {
+    if (!this.treeMeshes || !this._treeMat0) return 0; const dist = this._corrDist, inO = this._orchIn; let n = 0;
+    this.treeMeshes.forEach((m, i) => { const arr = m.instanceMatrix.array; arr.set(this._treeMat0[i]); if (dist || inO) for (let q = 0; q < m.count; q++) { const o = q * 16, x = arr[o + 12], z = arr[o + 14], road = dist && dist(x, z) < 2.5; if (road || (inO && inO(x, z))) { for (let e = 0; e < 16; e++) arr[o + e] = 0; if (road) n++; } } m.instanceMatrix.needsUpdate = true; });
+    return n;
   }
   get LC() { return LC; }
   // clear trees, image houses and OSM buildings under new roads (corridor = half width + margin)
@@ -1259,8 +1285,7 @@ export class World {
     const cell = 25, grid = new Map(); segs.forEach((sg, k) => { const [a, b, hw] = sg; for (let x = Math.floor((Math.min(a.x, b.x) - hw - 6) / cell); x <= Math.floor((Math.max(a.x, b.x) + hw + 6) / cell); x++) for (let z = Math.floor((Math.min(a.z, b.z) - hw - 6) / cell); z <= Math.floor((Math.max(a.z, b.z) + hw + 6) / cell); z++) { const key = x + ',' + z; (grid.get(key) || grid.set(key, []).get(key)).push(k); } });
     const dist = (x, z) => { let best = Infinity; for (const k of grid.get(Math.floor(x / cell) + ',' + Math.floor(z / cell)) || []) { const [a, b, hw] = segs[k], vx = b.x - a.x, vz = b.z - a.z, L = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((x - a.x) * vx + (z - a.z) * vz) / L)); best = Math.min(best, Math.hypot(a.x + vx * t - x, a.z + vz * t - z) - hw); } return best; };
     // trees: restore, then hide the ones within 2.5 m of a new road edge
-    let trees = 0;
-    this.treeMeshes.forEach((m, i) => { const arr = m.instanceMatrix.array; arr.set(this._treeMat0[i]); if (segs.length) for (let q = 0; q < m.count; q++) { const o = q * 16; if (dist(arr[o + 12], arr[o + 14]) < 2.5) { for (let e = 0; e < 16; e++) arr[o + e] = 0; trees++; } } m.instanceMatrix.needsUpdate = true; });
+    this._corrDist = segs.length ? dist : null; const trees = this.refreshTreeHide();
     const hit = ring => { if (!segs.length) return false; let cx = 0, cz = 0; for (const [x, z] of ring) { if (dist(x, z) < 0.8) return true; cx += x / ring.length; cz += z / ring.length; } return dist(cx, cz) < 0.8; };
     const houses = this.housesList0.filter(b => !hit(b.ring)), bld = D.buildings0.filter(b => !hit(b.ring));
     const changed = houses.length !== (this.housesList || []).length || bld.length !== D.buildings.length;

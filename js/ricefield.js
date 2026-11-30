@@ -3,6 +3,8 @@
 // after the harvest, and earth bunds between the fields.
 import * as THREE from 'three';
 
+// lots whose land use (Field Boundaries → Land owners) is not rice: no rice plants or paddy water there
+export const NO_RICE = { 'Cashew': 1, 'Fruit trees / orchard': 1, 'Pond': 1, 'Cassava': 1, 'Vegetables': 1 };
 export const FARM = { mask: null, stage: null }; // stage: field number (as in the mask) → rice stage kind, from Srae Monitor // field raster: 1 = inside a field, 0 = outside (set from the Field Boundaries)
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // stages: seedling (June–July, flooded), vegetative (August–October), ripe (November–December), stubble (dry season)
@@ -48,7 +50,7 @@ export function riceHill(kind = 'vegetative', seed = 3) {
 export function buildFieldMask(world, fields) {
   if (!fields || !fields.length) { FARM.mask = null; return; } const D = world.D, F = world.F, res = 1, w = Math.ceil(D.W / res), h = Math.ceil(D.H / res);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.strokeStyle = '#000'; g.lineWidth = 0.9 / res; g.lineJoin = 'round';
-  for (const [fi, f] of fields.entries()) { const id = fi + 1; g.fillStyle = `rgb(${id & 255},${(id >> 8) & 255},255)`; g.beginPath(); f.ring.forEach(([lo, la], k) => { const x = (F.x(lo) - D.X0) / res, y = (F.z(la) - D.Z0) / res; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill(); g.stroke(); }
+  for (const [fi, f] of fields.entries()) { if (NO_RICE[f.land_use]) continue; const id = fi + 1; g.fillStyle = `rgb(${id & 255},${(id >> 8) & 255},255)`; g.beginPath(); f.ring.forEach(([lo, la], k) => { const x = (F.x(lo) - D.X0) / res, y = (F.z(la) - D.Z0) / res; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill(); g.stroke(); }
   const im = g.getImageData(0, 0, w, h).data, m = new Uint16Array(w * h); for (let i = 0; i < m.length; i++) m[i] = im[i * 4 + 2] > 200 ? (im[i * 4] | (im[i * 4 + 1] << 8)) : 0;
   FARM.mask = { m, w, h, x0: D.X0, z0: D.Z0, res, at: (x, z) => { const i = ((x - D.X0) / res) | 0, j = ((z - D.Z0) / res) | 0; return i >= 0 && j >= 0 && i < w && j < h ? m[j * w + i] : 0; } };
 }

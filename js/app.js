@@ -1218,6 +1218,7 @@ function fbOwnerCard() {
   $('fbOwnNew').onclick = () => fbOwnerForm(null, o => { f.owner_id = o.id; });
   const bind = (id, k, ev = 'onchange') => $(id)[ev] = e => { f[k] = e.target.value.trim(); if (!f[k]) delete f[k]; fbSave(); };
   bind('fbParcel', 'parcel_no'); bind('fbUse', 'land_use'); bind('fbTitle', 'title'); bind('fbAcq', 'acquired'); bind('fbYear', 'year'); bind('fbTenant', 'tenant'); bind('fbNote', 'note');
+  { const u = $('fbUse').onchange; $('fbUse').onchange = e => { u(e); if (FB.fields) world.farmUpdate(FB.fields); }; } // cashew / fruit lots grow orchards, others rice
   $('fbFarm').onchange = e => { f.farmed = e.target.value; if (!f.farmed) delete f.farmed; $('fbTenantRow').hidden = !['rented', 'share', 'lent'].includes(f.farmed); fbSave(); };
 }
 // a tap on an owner's house (its pin or name label): select that owner and show the links from the house to all their lots
