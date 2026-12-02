@@ -4,7 +4,7 @@
 // inside the Earth (pull the layers apart), the Solar System.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { t, lang } from './i18n.js?v=115';
+import { t, lang } from './i18n.js?v=116';
 
 const D2R = Math.PI / 180, TILT = 23.44 * D2R, TL = new THREE.TextureLoader();
 const tex = f => { const x = TL.load('textures/space/' + f); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
@@ -35,7 +35,8 @@ function earth(r, sunW, { lines = true } = {}) {
   return { tilt, spin }; }
 // ---- realism: animated Sun (granulation, sunspots, limb darkening, flames and corona), Earth with clouds,
 // ocean glint and a blue atmosphere, planets with atmospheres and Saturn's rings ----
-const UT = { value: 0 }; // shared animation time (s)
+const UT = { value: 0 };
+const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }; // light adds up; alpha = brightness, so it also glows over the camera // shared animation time (s)
 const N3 = `float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
   float fbm(vec3 p){ float s = 0.0, a = 0.5; for (int k = 0; k < 5; k++) { s += a * n3(p); p = p * 2.03 + 1.7; a *= 0.5; } return s; }`;
@@ -50,7 +51,7 @@ function sun(r) { const g = new THREE.Group();
         #include <colorspace_fragment>
       }` })); body.userData = { isBody: true, id: 'Sun' }; g.add(body);
   // flames, prominences and the corona: a camera-facing disc around the Sun
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(r * 7, r * 7), new THREE.ShaderMaterial({ uniforms: { t: UT }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(r * 7, r * 7), new THREE.ShaderMaterial({ uniforms: { t: UT }, transparent: true, depthWrite: false, ...ADD,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform float t; varying vec2 vUv; ${N3}
       void main(){ vec2 q = (vUv - 0.5) * 7.0; float d = length(q), a = atan(q.y, q.x); if (d < 0.985) discard; vec3 ca = vec3(cos(a), sin(a), 0.0);
@@ -59,12 +60,12 @@ function sun(r) { const g = new THREE.Group();
         float prom = smoothstep(0.62, 0.8, fbm(ca * 2.0 + vec3(0.0, t * 0.03, 7.0))) * smoothstep(0.45 + 0.3 * m, 0.0, d - 1.0) * smoothstep(1.0, 1.05, d); // prominences
         float glow = exp(-(d - 1.0) * 3.2), corona = exp(-(d - 1.0) * 0.9) * (0.35 + 0.65 * pow(fbm(vec3(ca.xy * 14.0, t * 0.05)), 2.0));
         vec3 c = vec3(1.0, 0.5, 0.12) * flame * 1.6 + vec3(1.0, 0.32, 0.12) * prom * 1.4 + vec3(1.0, 0.72, 0.35) * glow * 0.65 + vec3(1.0, 0.92, 0.8) * corona * 0.22;
-        gl_FragColor = vec4(c * smoothstep(3.4, 2.2, d), 1.0); }` }));
+        c *= smoothstep(3.4, 2.2, d); gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0)); }` }));
   fl.renderOrder = 2; faceCam(fl); g.add(fl); return g; }
 // atmosphere: thin glowing rim, brighter on the day side
-function atmo(r, col, sunW, k = 1) { return new THREE.Mesh(new THREE.SphereGeometry(r * 1.03, 64, 32), new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(col) }, sunW, k: { value: k } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+function atmo(r, col, sunW, k = 1) { return new THREE.Mesh(new THREE.SphereGeometry(r * 1.03, 64, 32), new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(col) }, sunW, k: { value: k } }, transparent: true, depthWrite: false, ...ADD, side: THREE.FrontSide,
   vertexShader: 'varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: 'uniform vec3 c; uniform vec3 sunW; uniform float k; varying vec3 vN; varying vec3 vW; void main(){ vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float f = pow(1.0 - abs(dot(N, V)), 2.6), d = dot(N, normalize(sunW - vW)); gl_FragColor = vec4(c * f * k * (0.15 + 1.1 * smoothstep(-0.3, 0.5, d)), 1.0); }' })); }
+  fragmentShader: 'uniform vec3 c; uniform vec3 sunW; uniform float k; varying vec3 vN; varying vec3 vW; void main(){ vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float f = pow(1.0 - abs(dot(N, V)), 2.6), d = dot(N, normalize(sunW - vW)); vec3 o = c * f * k * (0.15 + 1.1 * smoothstep(-0.3, 0.5, d)); gl_FragColor = vec4(o, clamp(max(o.r, max(o.g, o.b)), 0.0, 1.0)); }' })); }
 // Earth: day/night, city lights, ocean glint; clouds and atmosphere on top
 function earthMat(sunW) { return new THREE.ShaderMaterial({ uniforms: { day: { value: tex('2k_earth_daymap.jpg') }, night: { value: tex('2k_earth_nightmap.jpg') }, sunW },
   vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -126,7 +127,7 @@ export class ARLab {
     root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => this.load(b.dataset.m));
     // the Milky Way behind the models (not over the camera or in AR); tap a body to inspect it
     this.bgTex = tex('milkyway_pano_2k.jpg'); this.bgTex.mapping = THREE.EquirectangularReflectionMapping; this.scene.background = this.bgTex; this.scene.backgroundIntensity = 0.55;
-    this.ray = new THREE.Raycaster(); this.homeD = 1.25; import('./interior.js?v=115').then(M => { this.interiors = M.INTERIORS; });
+    this.ray = new THREE.Raycaster(); this.homeD = 1.25; import('./interior.js?v=116').then(M => { this.interiors = M.INTERIORS; });
     { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = '#00e5ff'; x.lineWidth = 5; x.setLineDash([14, 8]); x.beginPath(); x.arc(64, 64, 56, 0, 7); x.stroke();
       this.hl3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); this.hl3.visible = false; this.hl3.renderOrder = 9; this.scene.add(this.hl3); }
     { const cv0 = r.domElement; let dn = null; cv0.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY, performance.now()]; });
@@ -224,7 +225,7 @@ export class ARLab {
     const off = this.cam.position.clone().sub(this.ctl.target); this.ctl.target.lerp(tgt, 0.18);
     if (this.fly) { this.fly.t = Math.min(1, this.fly.t + 0.025); const e = this.fly.t * this.fly.t * (3 - 2 * this.fly.t); if (this.fly.dir) off.normalize().lerp(this.fly.dir, 0.08); off.setLength(this.fly.d0 + (this.fly.d1 - this.fly.d0) * e); if (this.fly.t >= 1) { if (this.fly.home) this.ctl.target.set(0, 0, 0); this.fly = null; } }
     this.cam.position.copy(this.ctl.target).add(off); }
-  async openInside(b) { const M = await import('./interior.js?v=115'), def = M.INTERIORS[b.userData.id]; if (!def) return; this.closeInside();
+  async openInside(b) { const M = await import('./interior.js?v=116'), def = M.INTERIORS[b.userData.id]; if (!def) return; this.closeInside();
     const par = b.parent, r = b.geometry.parameters.radius, camL = par.worldToLocal(this.cam.position.clone()).sub(b.position).normalize(); if (this.xr) camL.set(0.3, 0.5, 1).normalize();
     const g = new THREE.Group(); g.position.copy(b.position); g.scale.setScalar(r); par.add(g); const id = b.userData.id, mapF = { Sun: '2k_sun.jpg', Earth: '2k_earth_daymap.jpg', Moon: '2k_moon.jpg' }[id] || ({ Mercury: '2k_mercury.jpg', Venus: '2k_venus_atmosphere.jpg', Mars: '2k_mars.jpg', Jupiter: '2k_jupiter.jpg', Saturn: '2k_saturn.jpg', Uranus: '2k_uranus.jpg', Neptune: '2k_neptune.jpg' })[id];
     const I = new M.Interior(def, { E: M.octant(camL), parent: g, surface: U => M.cutMaterial(id === 'Sun' ? new THREE.MeshBasicMaterial({ map: tex(mapF), color: 0xffd9a0 }) : new THREE.MeshStandardMaterial({ map: tex(mapF), roughness: 0.9 }), U) });
@@ -264,7 +265,7 @@ export class ARLab {
       // the Moon as seen from Earth at eight places on its orbit
       PH.forEach(([en, km], k) => { if (k % 2) return; const a = k / 8 * 2 * Math.PI, l = L(S, en, km, 0.035, '#cfe3ff'); l.position.set((R + 0.13) * Math.cos(a), 0.05, -(R + 0.13) * Math.sin(a)); });
     }
-    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=115');
+    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=116');
       const cv = await TZ.tzCanvas(2048, { alpha: 0.28 }), ov = new THREE.Mesh(new THREE.SphereGeometry(0.2515, 96, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); ov.material.map.colorSpace = THREE.SRGBColorSpace; E.spin.add(ov);
       const pin = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.04, 10), new THREE.MeshBasicMaterial({ color: 0xff3355 })); const ll = (la, lo, r) => new THREE.Vector3(r * Math.cos(la * D2R) * Math.cos(lo * D2R), r * Math.sin(la * D2R), -r * Math.cos(la * D2R) * Math.sin(lo * D2R));
       pin.position.copy(ll(12.5, 105, 0.27)); pin.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), pin.position.clone().normalize().negate()); E.spin.add(pin);
@@ -275,7 +276,7 @@ export class ARLab {
         this.live(`${t('Phnom Penh')} <b>${String(ph.getUTCHours()).padStart(2, '0')}:${String(ph.getUTCMinutes()).padStart(2, '0')}</b> (UTC+7) · UTC ${new Date(now).toISOString().slice(11, 16)} · ${new Date(now + 7 * 36e5).toISOString().slice(0, 10)}`); };
       this.info(`<b>${t('Earth now & time zones')}</b> · <span id="arLive"></span> · ${t('time runs 1 hour per second (pause for now)')}<br>${t('Coloured bands are time zones; the yellow outline is UTC+7 (Cambodia). Day and night follow the real Sun.')}`);
     }
-    if (m === 'inside') { const M = await import('./interior.js?v=115'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
+    if (m === 'inside') { const M = await import('./interior.js?v=116'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
       const E = M.octant(new THREE.Vector3(0.3, 0.6, 1)); this.I = new M.Interior(M.INTERIORS.Earth, { E, parent: g, surface: U => M.cutMaterial(new THREE.MeshStandardMaterial({ map: tex('2k_earth_daymap.jpg'), roughness: 0.9 }), U) }); this.I.setOn(true); this.I.lab.hidden = true; this.I.speed = this.speed;
       this.info(`<b>${t('Inside the Earth')}</b> · ${t('Pull the layers apart')} <input type="range" id="arSplit" min="0" max="1" step="0.01" value="0" style="width:160px"><br>${t('Crust, mantle, liquid outer core, solid inner core at their true depths (PREM).')}`);
       this.el.querySelector('#arSplit').oninput = e => this.I.setSplit(+e.target.value);
