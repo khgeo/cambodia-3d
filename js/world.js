@@ -5,32 +5,32 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as G from './geo.js?v=114';
-import { makeRoadMaterial, makeBuildingMaterial, makeTerrainMaterial, makeWaterMaterial } from './shaders.js?v=114';
-import { noiseTexture, waterNormals, detailTextures, balanceGains, enhanceCanvas, classify, wb } from './textures.js?v=114';
-import { buildTrees, GrassField, WIND, instTrees } from './vegetation.js?v=114';
-import { classify as khClassify, details as khDetails, powerLines, watBuilding, watWalls, watRoles } from './khmerbuild.js?v=114';
-import { RoadNet, Driver, Walker } from './modes.js?v=114';
-import { vehicleKit } from './vehicles.js?v=114';
-import { loadCarPack } from './carpack.js?v=114';
-import { landmarksIn, clearFootprints, placeLandmarks } from './landmarks.js?v=114';
-import { human, cow, animMaterial, SHIRTS } from './people.js?v=114';
-import { loadUnderground, sampleLine, wallMesh } from './section.js?v=114';
-import { LayerStack } from './layers.js?v=114';
-import { Survey } from './survey.js?v=114';
-import { Editor, orchardPoints } from './editor.js?v=114';
-import { Atmos } from './atmos.js?v=114';
-import { NightLights } from './lights.js?v=114';
-import { loadIO, detailedLandCover, lcCanvas, LC } from './landcover.js?v=114';
-import { Tactical, loadCatalog } from './tactical.js?v=114';
-import { LcTrainer } from './lctrain.js?v=114';
-import { Radar } from './radar.js?v=114';
-import { Globe } from './globe.js?v=114';
-import { SEASON } from './vegetation.js?v=114';
-import { fillClouds, S2_CREDIT } from './clouds.js?v=114';
-import { makeCloudDome } from './skyclouds.js?v=114';
-import { EarthContext } from './earthctx.js?v=114';
-import { ResultLayers } from './results.js?v=114';
+import * as G from './geo.js?v=115';
+import { makeRoadMaterial, makeBuildingMaterial, makeTerrainMaterial, makeWaterMaterial } from './shaders.js?v=115';
+import { noiseTexture, waterNormals, detailTextures, balanceGains, enhanceCanvas, classify, wb } from './textures.js?v=115';
+import { buildTrees, GrassField, WIND, instTrees } from './vegetation.js?v=115';
+import { classify as khClassify, details as khDetails, powerLines, watBuilding, watWalls, watRoles } from './khmerbuild.js?v=115';
+import { RoadNet, Driver, Walker } from './modes.js?v=115';
+import { vehicleKit } from './vehicles.js?v=115';
+import { loadCarPack } from './carpack.js?v=115';
+import { landmarksIn, clearFootprints, placeLandmarks } from './landmarks.js?v=115';
+import { human, cow, animMaterial, SHIRTS } from './people.js?v=115';
+import { loadUnderground, sampleLine, wallMesh } from './section.js?v=115';
+import { LayerStack } from './layers.js?v=115';
+import { Survey } from './survey.js?v=115';
+import { Editor, orchardPoints } from './editor.js?v=115';
+import { Atmos } from './atmos.js?v=115';
+import { NightLights } from './lights.js?v=115';
+import { loadIO, detailedLandCover, lcCanvas, LC } from './landcover.js?v=115';
+import { Tactical, loadCatalog } from './tactical.js?v=115';
+import { LcTrainer } from './lctrain.js?v=115';
+import { Radar } from './radar.js?v=115';
+import { Globe } from './globe.js?v=115';
+import { SEASON } from './vegetation.js?v=115';
+import { fillClouds, S2_CREDIT } from './clouds.js?v=115';
+import { makeCloudDome } from './skyclouds.js?v=115';
+import { EarthContext } from './earthctx.js?v=115';
+import { ResultLayers } from './results.js?v=115';
 
 const IMAGERY = {
   esri: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, max: 19, credit: 'Imagery © Esri, Maxar, Earthstar Geographics' },
@@ -1246,7 +1246,7 @@ export class World {
   }
   // flooded paddies at planting (needs Field Boundaries), straw stacks by the houses after the harvest
   async farmUpdate(fields) {
-    const RF = this._rf || (this._rf = await import('./ricefield.js?v=114')); if (fields !== undefined) { this._farmFields = fields; RF.buildFieldMask(this, fields); if (this.grass) this.grass.center.set(1e9, 0, 1e9); }
+    const RF = this._rf || (this._rf = await import('./ricefield.js?v=115')); if (fields !== undefined) { this._farmFields = fields; RF.buildFieldMask(this, fields); if (this.grass) this.grass.center.set(1e9, 0, 1e9); }
     for (const k of ['paddyMesh', 'hayMesh']) if (this[k]) { this.root.remove(this[k]); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; }
     const F = this._farmFields || this.fields; if (this.seasonKey === 'planting' && F && F.length) { this.paddyMesh = RF.paddyWater(this, F.filter(f => !RF.NO_RICE[f.land_use])); if (this.paddyMesh) this.root.add(this.paddyMesh); }
     this.orchardUpdate(F);
@@ -1485,7 +1485,7 @@ export class World {
   }
   // cinematic look (glow, colour grade, optional ambient occlusion), loaded on first use
   async setLook(on, ao) {
-    if ((on || ao) && !this.look) { const { Look } = await import('./look.js?v=114'); this.look = new Look(this); const s = this.renderer.getSize(new THREE.Vector2()); this.look.setSize(s.x, s.y); }
+    if ((on || ao) && !this.look) { const { Look } = await import('./look.js?v=115'); this.look = new Look(this); const s = this.renderer.getSize(new THREE.Vector2()); this.look.setSize(s.x, s.y); }
     if (!this.look) return; this.look.on = on; if (ao != null) await this.look.setAO(on && ao);
   }
 }

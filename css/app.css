@@ -787,3 +787,10 @@ body.ride-on #toolDock,body.ride-on .catBtn,body.ride-on #hud,body.ride-on .rpan
 #arInfo.fold{max-height:34px;overflow:hidden}
 @media (max-width:640px){#arInfo{max-height:30vh;font-size:12px}.arCtl button,.arCtl select,.arCtl label{font-size:12px;padding:5px 9px}.arTop>b{display:none}}
 .arCtl select{-webkit-appearance:none;appearance:none;padding-right:12px}
+
+#arCard{position:absolute;right:10px;top:60px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 200px);overflow:auto;z-index:4;background:rgba(10,16,28,.88);border:1px solid #2f4a78;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45}
+#arCard .arCh{display:flex;justify-content:space-between;align-items:center;font-size:16px;margin-bottom:6px}#arCard .arCh button{width:28px;height:28px;border-radius:14px;border:1px solid #2f4a78;background:transparent;color:#fff}
+.arFacts{display:grid;gap:3px}.arFacts>div{display:flex;justify-content:space-between;gap:8px;background:rgba(255,255,255,.05);border-radius:6px;padding:3px 8px}.arFacts span{opacity:.8}.arFacts b{text-align:right}
+#arCard p{margin:8px 0}.arBtns{display:flex;gap:6px;flex-wrap:wrap}.arBtns button{flex:1;background:#2f6fe0;color:#fff;border:0;border-radius:16px;padding:7px 10px;font:inherit}
+#arLab .insLabels{position:absolute;z-index:3}
+@media (max-width:640px){#arCard{top:auto;bottom:150px;max-height:45vh}}

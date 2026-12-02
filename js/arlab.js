@@ -4,7 +4,7 @@
 // inside the Earth (pull the layers apart), the Solar System.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { t, lang } from './i18n.js?v=114';
+import { t, lang } from './i18n.js?v=115';
 
 const D2R = Math.PI / 180, TILT = 23.44 * D2R, TL = new THREE.TextureLoader();
 const tex = f => { const x = TL.load('textures/space/' + f); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
@@ -24,24 +24,94 @@ function circle(r, y, col, seg = 128) { const p = []; for (let i = 0; i <= seg; 
 function label(text, h = 0.05, col = '#fff') { const c = document.createElement('canvas'), g = c.getContext('2d'), fs = 48; g.font = `600 ${fs}px system-ui, "Noto Sans Khmer", sans-serif`;
   const lines = String(text).split('\n'), w = Math.max(...lines.map(l => g.measureText(l).width)) + 40; c.width = Math.ceil(w); c.height = lines.length * fs * 1.25 + 24; g.font = `600 ${fs}px system-ui, "Noto Sans Khmer", sans-serif`;
   g.fillStyle = 'rgba(10,16,28,.72)'; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 22); g.fill(); g.fillStyle = col; g.textBaseline = 'top'; lines.forEach((l, i) => g.fillText(l, 20, 12 + i * fs * 1.25));
-  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthWrite: false, transparent: true })); s.scale.set(h * c.width / c.height, h, 1); s.renderOrder = 5; return s; }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthWrite: false, transparent: true, sizeAttenuation: false })); s.scale.set(h * 0.75 * c.width / c.height, h * 0.75, 1); s.renderOrder = 5; return s; }
 // an Earth with tilted axis, equator, tropics and polar circles (the lines in the classic seasons diagram)
 function earth(r, sunW, { lines = true } = {}) {
   const tilt = new THREE.Group(), spin = new THREE.Group(); tilt.add(spin); tilt.rotation.z = -TILT; // the axis leans the same way all year (towards Polaris)
-  spin.add(new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), litMat(tex('2k_earth_daymap.jpg'), tex('2k_earth_nightmap.jpg'), sunW)));
+  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 96, 48), earthMat(sunW)); body.userData = { isBody: true, id: 'Earth' }; spin.add(body);
+  const cl = new THREE.Mesh(new THREE.SphereGeometry(r * 1.008, 96, 48), cloudMat(sunW)); cl.onBeforeRender = () => { cl.rotation.y = UT.value * 0.01; }; spin.add(cl); tilt.add(atmo(r, '#5aa0ff', sunW, 1.1));
   if (lines) { for (const [lat, col] of [[0, '#ffffff'], [23.44, '#ffd84a'], [-23.44, '#ffd84a'], [66.56, '#5fd0ff'], [-66.56, '#5fd0ff']]) tilt.add(circle(r * 1.012 * Math.cos(lat * D2R), r * 1.012 * Math.sin(lat * D2R), col));
     const ax = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.025, r * 0.025, r * 3, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); tilt.add(ax); }
   return { tilt, spin }; }
-function sun(r) { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 48, 24), new THREE.MeshBasicMaterial({ map: tex('2k_sun.jpg'), color: 0xfff4d6 })));
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(255,230,160,.9)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(r * 4.5); g.add(s); return g; }
+// ---- realism: animated Sun (granulation, sunspots, limb darkening, flames and corona), Earth with clouds,
+// ocean glint and a blue atmosphere, planets with atmospheres and Saturn's rings ----
+const UT = { value: 0 }; // shared animation time (s)
+const N3 = `float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float fbm(vec3 p){ float s = 0.0, a = 0.5; for (int k = 0; k < 5; k++) { s += a * n3(p); p = p * 2.03 + 1.7; a *= 0.5; } return s; }`;
+const faceCam = m => { const q = new THREE.Quaternion(); m.onBeforeRender = (r, s, cam) => { m.parent.getWorldQuaternion(q); m.quaternion.copy(q.invert().multiply(cam.getWorldQuaternion(new THREE.Quaternion()))); }; };
+function sun(r) { const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 96, 48), new THREE.ShaderMaterial({ uniforms: { map: { value: tex('2k_sun.jpg') }, t: UT },
+    vertexShader: 'varying vec2 vUv; varying vec3 vP; varying vec3 vNv; void main(){ vUv = uv; vP = normalize(position); vNv = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D map; uniform float t; varying vec2 vUv; varying vec3 vP; varying vec3 vNv; ${N3}
+      void main(){ float gr = fbm(vP * 38.0 + vec3(0.0, t * 0.15, t * 0.1)), big = fbm(vP * 6.0 + t * 0.02), spot = smoothstep(0.66, 0.74, fbm(vP * 4.0 + 11.0)) * step(abs(vP.y), 0.55);
+        float mu = clamp(abs(vNv.z), 0.0, 1.0), limb = 0.42 + 0.58 * pow(mu, 0.55); vec3 c = mix(vec3(1.0, 0.42, 0.05), vec3(1.0, 0.86, 0.45), gr * 0.8 + big * 0.35) + texture2D(map, vUv).rgb * 0.25;
+        c *= limb * (1.0 - 0.75 * spot) * 1.35; gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }` })); body.userData = { isBody: true, id: 'Sun' }; g.add(body);
+  // flames, prominences and the corona: a camera-facing disc around the Sun
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(r * 7, r * 7), new THREE.ShaderMaterial({ uniforms: { t: UT }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float t; varying vec2 vUv; ${N3}
+      void main(){ vec2 q = (vUv - 0.5) * 7.0; float d = length(q), a = atan(q.y, q.x); if (d < 0.985) discard; vec3 ca = vec3(cos(a), sin(a), 0.0);
+        float n = fbm(ca * 3.0 + vec3(0.0, 0.0, d * 2.5 - t * 0.45)), m = fbm(ca * 9.0 + vec3(t * 0.08, 0.0, d * 5.0 - t * 0.8));
+        float flame = smoothstep(0.30 * n + 0.08 * m, 0.0, d - 1.0) ; // ragged burning rim
+        float prom = smoothstep(0.62, 0.8, fbm(ca * 2.0 + vec3(0.0, t * 0.03, 7.0))) * smoothstep(0.45 + 0.3 * m, 0.0, d - 1.0) * smoothstep(1.0, 1.05, d); // prominences
+        float glow = exp(-(d - 1.0) * 3.2), corona = exp(-(d - 1.0) * 0.9) * (0.35 + 0.65 * pow(fbm(vec3(ca.xy * 14.0, t * 0.05)), 2.0));
+        vec3 c = vec3(1.0, 0.5, 0.12) * flame * 1.6 + vec3(1.0, 0.32, 0.12) * prom * 1.4 + vec3(1.0, 0.72, 0.35) * glow * 0.65 + vec3(1.0, 0.92, 0.8) * corona * 0.22;
+        gl_FragColor = vec4(c * smoothstep(3.4, 2.2, d), 1.0); }` }));
+  fl.renderOrder = 2; faceCam(fl); g.add(fl); return g; }
+// atmosphere: thin glowing rim, brighter on the day side
+function atmo(r, col, sunW, k = 1) { return new THREE.Mesh(new THREE.SphereGeometry(r * 1.03, 64, 32), new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(col) }, sunW, k: { value: k } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+  vertexShader: 'varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: 'uniform vec3 c; uniform vec3 sunW; uniform float k; varying vec3 vN; varying vec3 vW; void main(){ vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float f = pow(1.0 - abs(dot(N, V)), 2.6), d = dot(N, normalize(sunW - vW)); gl_FragColor = vec4(c * f * k * (0.15 + 1.1 * smoothstep(-0.3, 0.5, d)), 1.0); }' })); }
+// Earth: day/night, city lights, ocean glint; clouds and atmosphere on top
+function earthMat(sunW) { return new THREE.ShaderMaterial({ uniforms: { day: { value: tex('2k_earth_daymap.jpg') }, night: { value: tex('2k_earth_nightmap.jpg') }, sunW },
+  vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform sampler2D day; uniform sampler2D night; uniform vec3 sunW; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+    void main(){ vec3 N = normalize(vN), L = normalize(sunW - vW), V = normalize(cameraPosition - vW); float d = dot(N, L), k = smoothstep(-0.1, 0.15, d); vec3 tx = texture2D(day, vUv).rgb;
+      float water = smoothstep(0.02, 0.12, tx.b - max(tx.r, tx.g) + 0.04) * smoothstep(0.5, 0.2, tx.g); float sp = pow(max(dot(N, normalize(L + V)), 0.0), 60.0) * water;
+      vec3 dc = tx * (0.12 + 1.0 * max(d, 0.0)) + vec3(1.0, 0.95, 0.85) * sp * 0.9 * k, nc = texture2D(night, vUv).rgb * 1.4 + vec3(0.005, 0.01, 0.02);
+      gl_FragColor = vec4(mix(nc, dc, k), 1.0);
+      #include <colorspace_fragment>
+    }` }); }
+function cloudMat(sunW) { const c = tex('2k_earth_clouds.jpg'); c.colorSpace = THREE.NoColorSpace; return new THREE.ShaderMaterial({ uniforms: { map: { value: c }, sunW }, transparent: true, depthWrite: false,
+  vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: 'uniform sampler2D map; uniform vec3 sunW; varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ float a = texture2D(map, vUv).r; float d = dot(normalize(vN), normalize(sunW - vW)); float l = 0.08 + 0.95 * max(d, 0.0); gl_FragColor = vec4(vec3(l), a * smoothstep(-0.35, 0.1, d) * 0.92); }' }); }
+// other planets: lit texture, optional cloud-band drift (gas giants)
+function planetMat(f, sunW, drift = 0) { return new THREE.ShaderMaterial({ uniforms: { map: { value: tex(f) }, sunW, t: UT, drift: { value: drift } },
+  vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform sampler2D map; uniform vec3 sunW; uniform float t, drift; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+    void main(){ vec2 uv = vUv; uv.x += drift * t * 0.004 * sin(vUv.y * 40.0); float d = dot(normalize(vN), normalize(sunW - vW)); vec3 c = texture2D(map, uv).rgb * (0.04 + 1.05 * smoothstep(-0.12, 0.6, d) * (0.5 + 0.5 * max(d, 0.0)));
+      gl_FragColor = vec4(c, 1.0);
+      #include <colorspace_fragment>
+    }` }); }
+function rings(r, sunW) { const g = new THREE.RingGeometry(r * 1.24, r * 2.27, 128, 1), p = g.attributes.position, uv = g.attributes.uv, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); uv.setXY(i, (v.length() - r * 1.24) / (r * 1.03), 0.5); }
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { map: { value: tex('2k_saturn_ring_alpha.png') }, sunW }, transparent: true, side: THREE.DoubleSide, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform sampler2D map; uniform vec3 sunW; varying vec2 vUv; varying vec3 vW; void main(){ vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb * vec3(0.95, 0.88, 0.75) * 1.1, c.a * 0.95); }' }));
+  m.rotation.x = -Math.PI / 2; return m; }
+// facts for the info cards (NASA fact sheets; moon counts change as new ones are found)
+const FACTS = {
+  Sun: { km: 'ព្រះអាទិត្យ', icon: '☀️', d: '1,392,700 km', dist: '—', day: '25–35 days (faster at the equator)', year: '230 million years round the galaxy', moons: '8 planets', temp: '5,500 °C surface · 15 million °C core', g: '28', note: 'A star: a huge ball of hot plasma held together by its own gravity, 99.8% of all the mass in the Solar System. Its light takes 8 minutes 20 seconds to reach us.', noteKm: 'ផ្កាយមួយ៖ ដុំប្លាស្មាក្ដៅដ៏ធំ ដែលទំនាញរបស់វាផ្ទាល់ចងភ្ជាប់គ្នា មានម៉ាស់ ៩៩,៨% នៃប្រព័ន្ធព្រះអាទិត្យទាំងមូល។ ពន្លឺរបស់វាចំណាយពេល ៨ នាទី ២០ វិនាទី ដើម្បីមកដល់យើង។' },
+  Mercury: { km: 'ពុធ', icon: '⚫', tilt: 0.03, d: '4,879 km', dist: '0.39 AU (58 million km)', day: '176 Earth days (sunrise to sunrise)', year: '88 days', moons: '0', temp: '−180 to 430 °C', g: '0.38', note: 'The smallest planet and the closest to the Sun. With no air to hold heat, days are scorching and nights freezing.', noteKm: 'ភពតូចបំផុត និងជិតព្រះអាទិត្យបំផុត។ ដោយគ្មានខ្យល់រក្សាកម្ដៅ ថ្ងៃក្ដៅខ្លាំង ហើយយប់ត្រជាក់ខ្លាំង។' },
+  Venus: { km: 'សុក្រ', icon: '🟡', tilt: 177.4, d: '12,104 km', dist: '0.72 AU (108 million km)', day: '117 Earth days (spins backwards)', year: '225 days', moons: '0', temp: '465 °C', g: '0.90', note: 'The hottest planet: thick carbon-dioxide air traps the heat (a runaway greenhouse effect).', noteKm: 'ភពក្ដៅបំផុត៖ ខ្យល់កាបូនឌីអុកស៊ីតក្រាស់ ស្ទាក់កម្ដៅ (ឥទ្ធិពលផ្ទះកញ្ចក់ខ្លាំងហួសហេតុ)។' },
+  Earth: { km: 'ផែនដី', icon: '🌍', tilt: 23.44, d: '12,742 km', dist: '1 AU (150 million km)', day: '24 hours', year: '365.25 days', moons: '1', temp: '15 °C average', g: '1', note: 'The only world we know with liquid water on its surface and with life.', noteKm: 'ពិភពតែមួយគត់ដែលយើងដឹងថា មានទឹករាវលើផ្ទៃ និងមានជីវិត។' },
+  Moon: { km: 'ព្រះច័ន្ទ', icon: '🌕', d: '3,475 km', dist: '384,400 km from Earth', day: '29.5 days (always shows us the same face)', year: 'goes round Earth in 27.3 days', moons: '—', temp: '−173 to 127 °C', g: '0.17', note: 'Probably made from debris of a giant impact with the young Earth 4.5 billion years ago. Its pull makes our ocean tides.', noteKm: 'ប្រហែលកកើតពីកម្ទេចនៃការបុកដ៏ធំជាមួយផែនដីវ័យក្មេង ៤,៥ ពាន់លានឆ្នាំមុន។ កម្លាំងទាញរបស់វាបង្កើតជំនោរសមុទ្ររបស់យើង។' },
+  Mars: { km: 'អង្គារ', icon: '🔴', tilt: 25.2, d: '6,779 km', dist: '1.52 AU (228 million km)', day: '24 h 37 min', year: '687 days', moons: '2', temp: '−63 °C average', g: '0.38', note: 'Red from rusty iron dust. It has the tallest volcano (Olympus Mons, 22 km) and a canyon as long as the USA is wide.', noteKm: 'ពណ៌ក្រហមដោយធូលីដែកច្រែះ។ មានភ្នំភ្លើងខ្ពស់បំផុត (Olympus Mons ២២ គ.ម) និងជ្រលងវែងប៉ុនទទឹងសហរដ្ឋអាមេរិក។' },
+  Jupiter: { km: 'ព្រហស្បតិ៍', icon: '🟠', tilt: 3.1, d: '139,820 km', dist: '5.2 AU (778 million km)', day: '9 h 56 min', year: '11.9 years', moons: '95 known', temp: '−110 °C (cloud tops)', g: '2.5', note: 'The largest planet: 11 Earths across. The Great Red Spot is a storm wider than Earth that has lasted over 350 years.', noteKm: 'ភពធំបំផុត៖ ទទឹង ១១ ដងនៃផែនដី។ ចំណុចក្រហមធំ ជាព្យុះធំជាងផែនដី ដែលមានអាយុជាង ៣៥០ ឆ្នាំ។' },
+  Saturn: { km: 'សៅរ៍', icon: '🪐', tilt: 26.7, d: '116,460 km', dist: '9.5 AU (1.4 billion km)', day: '10 h 33 min', year: '29.5 years', moons: '274 known (2025)', temp: '−140 °C', g: '1.07', note: 'Its rings are pieces of ice and rock, 280,000 km wide but mostly only 10 to 100 metres thick.', noteKm: 'កងរង្វង់របស់វាជាដុំទឹកកក និងថ្ម ទទឹង ២៨០០០០ គ.ម តែភាគច្រើនក្រាស់ត្រឹម ១០ ដល់ ១០០ ម៉ែត្រ។' },
+  Uranus: { km: 'អ៊ុយរ៉ានុស', icon: '🔵', tilt: 97.8, d: '50,724 km', dist: '19.2 AU (2.9 billion km)', day: '17 h 14 min', year: '84 years', moons: '29 known', temp: '−195 °C', g: '0.89', note: 'It spins lying on its side, so each pole gets about 42 years of sunlight and then 42 years of darkness.', noteKm: 'វាបង្វិលដេកផ្អៀង ដូច្នេះប៉ូលនីមួយៗទទួលពន្លឺព្រះអាទិត្យប្រហែល ៤២ ឆ្នាំ រួចងងឹត ៤២ ឆ្នាំ។' },
+  Neptune: { km: 'ណិបទូន', icon: '🔵', tilt: 28.3, d: '49,244 km', dist: '30.1 AU (4.5 billion km)', day: '16 h 6 min', year: '165 years', moons: '16 known', temp: '−200 °C', g: '1.14', note: 'The windiest planet, with winds over 2,000 km/h. It was found by mathematics before anyone saw it (1846).', noteKm: 'ភពដែលមានខ្យល់ខ្លាំងបំផុត លើសពី ២០០០ គ.ម/ម៉ោង។ គេរកឃើញវាតាមការគណនា មុនពេលមនុស្សមើលឃើញ (១៨៤៦)។' },
+};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayLen = (latDeg, decl) => { const x = -Math.tan(latDeg * D2R) * Math.tan(decl); return x <= -1 ? 24 : x >= 1 ? 0 : 2 * Math.acos(x) / D2R / 15; };
 
 export class ARLab {
   constructor(world) {
     this.w = world; const root = this.el = document.createElement('div'); root.id = 'arLab'; root.hidden = true; root.__lab = this;
-    root.innerHTML = `<video id="arVideo" playsinline muted autoplay></video><div id="arCanvas"></div><canvas id="arHandC"></canvas>
+    root.innerHTML = `<video id="arVideo" playsinline muted autoplay></video><div id="arCanvas"></div><canvas id="arHandC"></canvas><div id="arCard" hidden></div>
       <div class="arTop"><b>🥽 ${t('AR Lab')}</b><div class="arModels">${[['seasons', '🌍☀️', 'Seasons'], ['moon', '🌓', 'Moon phases'], ['earth', '🕒', 'Earth now & time zones'], ['inside', '🌋', 'Inside the Earth'], ['solar', '🪐', 'Solar System'], ['gravity', '🕳️', 'Gravity & time']].map(([k, i, n]) => `<button data-m="${k}" title="${t(n)}">${i} <span>${t(n)}</span></button>`).join('')}</div><button id="arX">✕</button></div>
       <div class="arBottom"><div id="arInfo"></div><div class="arCtl"><button id="arPlay">⏸</button><select id="arSpeed"><option value="0.3">0.3×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="15">15×</option></select>
         <label><input type="checkbox" id="arLabels" checked> ${t('Labels')}</label><button id="arCam">📷 ${t('Camera')}</button><button id="arHand">✋ ${t('Hand control')}</button><button id="arXR" hidden>🥽 ${t('Place in my room (AR)')}</button><button id="arMove" hidden>✥ ${t('Move')}</button></div>
@@ -54,6 +124,13 @@ export class ARLab {
     this.stage = new THREE.Group(); this.scene.add(this.stage); this.sunW = { value: new THREE.Vector3() }; this.speed = 1; this.playing = true; this.time = 0;
     this.reticle = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.08, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x00e5ff })); this.reticle.matrixAutoUpdate = false; this.reticle.visible = false; this.scene.add(this.reticle);
     root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => this.load(b.dataset.m));
+    // the Milky Way behind the models (not over the camera or in AR); tap a body to inspect it
+    this.bgTex = tex('milkyway_pano_2k.jpg'); this.bgTex.mapping = THREE.EquirectangularReflectionMapping; this.scene.background = this.bgTex; this.scene.backgroundIntensity = 0.55;
+    this.ray = new THREE.Raycaster(); this.homeD = 1.25; import('./interior.js?v=115').then(M => { this.interiors = M.INTERIORS; });
+    { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = '#00e5ff'; x.lineWidth = 5; x.setLineDash([14, 8]); x.beginPath(); x.arc(64, 64, 56, 0, 7); x.stroke();
+      this.hl3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); this.hl3.visible = false; this.hl3.renderOrder = 9; this.scene.add(this.hl3); }
+    { const cv0 = r.domElement; let dn = null; cv0.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY, performance.now()]; });
+      cv0.addEventListener('pointerup', e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 9 && performance.now() - dn[2] < 450 && !this.xr) this.pickAt(e.clientX, e.clientY); dn = null; }); }
     root.querySelector('#arX').onclick = () => this.close();
     root.querySelector('#arPlay').onclick = e => { this.playing = !this.playing; e.target.textContent = this.playing ? '⏸' : '▶'; };
     root.querySelector('#arSpeed').onchange = e => { this.speed = +e.target.value; if (this.I) this.I.speed = this.speed; };
@@ -83,16 +160,18 @@ export class ARLab {
   open(model = 'seasons') { this.el.hidden = false; if (this.w) this.w.paused = true; this.resize(); this.load(this.model || model); this.clock = performance.now(); this.r.setAnimationLoop((ts, frame) => this.loop(frame)); }
   close() { this.el.hidden = true; this.r.setAnimationLoop(null); this.hands(false); this.camera(false); if (this.r.xr.getSession()) this.r.xr.getSession().end(); if (this.w) this.w.paused = false; }
   async camera(on, facing = 'environment') { const v = this.el.querySelector('#arVideo');
-    if (!on) { if (this.stream) this.stream.getTracks().forEach(k => k.stop()); this.stream = null; v.srcObject = null; this.el.classList.remove('cam', 'mirror'); if (this.hl) this.hands(false); return; }
-    try { this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); v.srcObject = this.stream; await v.play(); this.el.classList.add('cam'); this.el.classList.toggle('mirror', facing === 'user'); }
+    if (!on) { if (this.stream) this.stream.getTracks().forEach(k => k.stop()); this.stream = null; v.srcObject = null; this.el.classList.remove('cam', 'mirror'); if (this.hl) this.hands(false); if (!this.xr) this.scene.background = this.bgTex; return; }
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); v.srcObject = this.stream; await v.play(); this.el.classList.add('cam'); this.el.classList.toggle('mirror', facing === 'user'); this.scene.background = null; }
     catch (e) { this.info(`<b>${t('Camera not available')}</b>: ${String(e.message || e)}`); } }
   async startXR() {
     try { const s = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: this.el } });
       this.camera(false); this.r.xr.setReferenceSpaceType('local'); await this.r.xr.setSession(s); this.xr = true; this.placed = false; this.stage.visible = false; this.stage.position.set(0, 0, 0); this.stage.scale.setScalar(0.5);
       this.el.classList.add('xr'); this.el.querySelector('#arMove').hidden = false; this.el.querySelector('#arHint').textContent = t('Point the phone at the floor or a table, then tap to place. One finger turns, two fingers resize.');
       const vs = await s.requestReferenceSpace('viewer'); this.hts = await s.requestHitTestSource({ space: vs });
-      s.addEventListener('select', () => { if (!this.placed && this.reticle.visible) { this.stage.position.setFromMatrixPosition(this.reticle.matrix); this.stage.visible = true; this.placed = true; } });
-      s.addEventListener('end', () => { this.xr = false; this.hts = null; this.reticle.visible = false; this.stage.visible = true; this.stage.position.set(0, 0, 0); this.stage.scale.setScalar(1); this.el.classList.remove('xr'); this.el.querySelector('#arMove').hidden = true; this.resize(); });
+      this.scene.background = null;
+      s.addEventListener('select', e => { if (!this.placed) { if (this.reticle.visible) { this.stage.position.setFromMatrixPosition(this.reticle.matrix); this.anchor = this.stage.position.clone(); this.stage.visible = true; this.placed = true; } return; }
+        const pose = e.frame && e.frame.getPose(e.inputSource.targetRaySpace, this.r.xr.getReferenceSpace()); if (pose) { const mx = new THREE.Matrix4().fromArray(pose.transform.matrix); this.pickRay(new THREE.Vector3().setFromMatrixPosition(mx), new THREE.Vector3(0, 0, -1).transformDirection(mx)); } });
+      s.addEventListener('end', () => { this.xr = false; this.scene.background = this.stream ? null : this.bgTex; this.hts = null; this.reticle.visible = false; this.stage.visible = true; this.stage.position.set(0, 0, 0); this.stage.scale.setScalar(1); this.el.classList.remove('xr'); this.el.querySelector('#arMove').hidden = true; this.resize(); });
     } catch (e) { this.info(`<b>${t('AR could not start')}</b>: ${String(e.message || e)}`); } }
   // hand control (MediaPipe Hands, runs in the browser): pinch thumb and index finger and move the hand to turn the model;
   // pinch with both hands and pull them apart or together to zoom
@@ -114,10 +193,51 @@ export class ARLab {
     if (pinches.length === 1) { const [x, y] = pinches[0]; if (this._hp && this._hp.n === 1) { this.stage.rotation.y += (x - this._hp.x) / W * 5; this.stage.rotation.x = Math.max(-1.2, Math.min(1.2, this.stage.rotation.x + (y - this._hp.y) / H * 4)); } this._hp = { n: 1, x, y }; }
     else if (pinches.length === 2) { const d = Math.hypot(pinches[0][0] - pinches[1][0], pinches[0][1] - pinches[1][1]); if (this._hp && this._hp.n === 2) this.stage.scale.multiplyScalar(Math.max(0.92, Math.min(1.08, d / this._hp.d))); this._hp = { n: 2, d }; }
     else this._hp = null; }
+  // ---- tap a body: highlight, info card, fly to it, look inside ----
+  pickAt(x, y) { const rc = this.r.domElement.getBoundingClientRect(), nd = new THREE.Vector2((x - rc.left) / rc.width * 2 - 1, -(y - rc.top) / rc.height * 2 + 1); this.ray.setFromCamera(nd, this.cam); this.pickHits(); }
+  pickRay(o, d) { this.ray.set(o, d); this.pickHits(); }
+  pickHits() { const cands = []; this.stage.traverse(o => { if (o.isMesh && o.userData.isBody && o.visible) cands.push(o); }); const h = this.ray.intersectObjects(cands, false)[0];
+    if (h) this.select(h.object); }
+  select(body) { if (this.inside && this.sel !== body) this.closeInside(); this.sel = body; this.hl3.visible = true; this.showCard(); }
+  deselect() { this.closeInside(); this.sel = null; this.follow = null; this.hl3.visible = false; this.el.querySelector('#arCard').hidden = true; }
+  bodyR(b) { const s = new THREE.Vector3(); b.getWorldScale(s); return b.geometry.parameters.radius * s.x; }
+  showCard() { if (!this.sel) return; const b = this.sel, id = b.userData.id, F = FACTS[id] || {}, c = this.el.querySelector('#arCard'), k = lang === 'km';
+    const row = (i, en, v) => v ? `<div><span>${i} ${t(en)}</span><b>${t(v)}</b></div>` : '';
+    c.hidden = false; c.innerHTML = `<div class="arCh"><b>${F.icon || ''} ${nm(id, F.km)}</b><button data-a="x">✕</button></div>
+      <div class="arFacts">${row('📏', 'Diameter', F.d)}${row('☀️', 'From the Sun', F.dist)}${row('🔄', 'Day (one spin)', F.day)}${row('🗓️', 'Year (one orbit)', F.year)}${row('🌙', 'Moons', F.moons)}${row('🌡️', 'Temperature', F.temp)}${row('⚖️', 'Gravity (Earth = 1)', F.g)}${F.tilt != null ? row('↗️', 'Axis tilt', F.tilt + '°') : ''}</div>
+      <p>${k ? F.noteKm || '' : t(F.note || '')}</p>
+      <div class="arBtns"><button data-a="go">${this.follow === b ? '⤺ ' + t('Whole view') : '🔍 ' + t('Go closer')}</button>${this.interiors && this.interiors[id] ? `<button data-a="in">${this.inside ? '✖ ' + t('Close the cutaway') : '🔪 ' + t('Look inside')}</button>` : ''}</div>
+      ${this.inside ? `<label class="cosSplit">↔ ${t('Pull the layers apart')}<input type="range" id="arSplit2" min="0" max="1" step="0.01" value="${this.inside.split}"></label><div class="insLayers">${this.interiors[id].layers.slice().reverse().map(l => `<div><i style="background:${l.b}"></i><b>${nm(l.en, l.km)}</b> <span>${k ? l.stateKm : l.state}</span></div>`).join('')}</div>` : ''}`;
+    c.querySelector('[data-a=x]').onclick = () => this.deselect();
+    c.querySelector('[data-a=go]').onclick = () => { if (this.follow === b) this.wholeView(); else this.goCloser(b); this.showCard(); };
+    const bi = c.querySelector('[data-a=in]'); if (bi) bi.onclick = async () => { if (this.inside) this.closeInside(); else await this.openInside(b); this.showCard(); };
+    const sp = c.querySelector('#arSplit2'); if (sp) sp.oninput = e => this.inside && this.inside.setSplit(+e.target.value); }
+  goCloser(b) { this.follow = b; const p = b.getWorldPosition(new THREE.Vector3()), sunP = this.stage.getWorldPosition(new THREE.Vector3()), toCam = this.cam.position.clone().sub(p).normalize(), lit = sunP.sub(p);
+    // come in from the sunlit side (a little above), not from the night side
+    const dir = b.userData.id === 'Sun' || lit.length() < 1e-6 ? toCam : lit.normalize().multiplyScalar(0.75).add(toCam.multiplyScalar(0.35)).add(new THREE.Vector3(0, 0.3, 0)).normalize();
+    this.fly = { t: 0, d0: this.cam.position.distanceTo(this.ctl.target), d1: this.bodyR(b) * 5.5, dir }; }
+  wholeView() { this.follow = null; this.fly = { t: 0, d0: this.cam.position.distanceTo(this.ctl.target), d1: this.homeD, home: true }; if (this.xr) { this.stage.scale.setScalar(0.5); if (this.anchor) this.stage.position.copy(this.anchor); } }
+  stepFollow() { const b = this.follow;
+    if (this.xr) { if (!b || !this.anchor) return; const p = b.getWorldPosition(new THREE.Vector3()), want = 0.07 / Math.max(1e-6, this.bodyR(b)), s = this.stage.scale.x * Math.min(1.06, Math.max(0.94, want)); this.stage.scale.setScalar(Math.min(40, s));
+      this.stage.position.add(this.anchor.clone().add(new THREE.Vector3(0, 0.25, 0)).sub(p).multiplyScalar(0.15)); return; }
+    const tgt = b ? b.getWorldPosition(new THREE.Vector3()) : this.fly && this.fly.home ? new THREE.Vector3() : null; if (!tgt) return;
+    const off = this.cam.position.clone().sub(this.ctl.target); this.ctl.target.lerp(tgt, 0.18);
+    if (this.fly) { this.fly.t = Math.min(1, this.fly.t + 0.025); const e = this.fly.t * this.fly.t * (3 - 2 * this.fly.t); if (this.fly.dir) off.normalize().lerp(this.fly.dir, 0.08); off.setLength(this.fly.d0 + (this.fly.d1 - this.fly.d0) * e); if (this.fly.t >= 1) { if (this.fly.home) this.ctl.target.set(0, 0, 0); this.fly = null; } }
+    this.cam.position.copy(this.ctl.target).add(off); }
+  async openInside(b) { const M = await import('./interior.js?v=115'), def = M.INTERIORS[b.userData.id]; if (!def) return; this.closeInside();
+    const par = b.parent, r = b.geometry.parameters.radius, camL = par.worldToLocal(this.cam.position.clone()).sub(b.position).normalize(); if (this.xr) camL.set(0.3, 0.5, 1).normalize();
+    const g = new THREE.Group(); g.position.copy(b.position); g.scale.setScalar(r); par.add(g); const id = b.userData.id, mapF = { Sun: '2k_sun.jpg', Earth: '2k_earth_daymap.jpg', Moon: '2k_moon.jpg' }[id] || ({ Mercury: '2k_mercury.jpg', Venus: '2k_venus_atmosphere.jpg', Mars: '2k_mars.jpg', Jupiter: '2k_jupiter.jpg', Saturn: '2k_saturn.jpg', Uranus: '2k_uranus.jpg', Neptune: '2k_neptune.jpg' })[id];
+    const I = new M.Interior(def, { E: M.octant(camL), parent: g, surface: U => M.cutMaterial(id === 'Sun' ? new THREE.MeshBasicMaterial({ map: tex(mapF), color: 0xffd9a0 }) : new THREE.MeshStandardMaterial({ map: tex(mapF), roughness: 0.9 }), U) });
+    I.setOn(true); I.speed = 1; this.el.appendChild(I.lab); this.inside = I; this.insideG = g; this.hidden = [];
+    par.children.forEach(o => { if (o !== g && o.visible && !o.isSprite) { o.visible = false; this.hidden.push(o); } }); // hide the body, clouds, air and rings
+    if (par.parent) par.parent.children.forEach(o => { if (o.material && o.material.uniforms && o.material.uniforms.sunW && o !== par && o.isMesh && o.geometry.parameters.radius && o.position.distanceTo(par.position) < 1e-6) { o.visible = false; this.hidden.push(o); } });
+    this.wasPlaying = this.playing; this.playing = false; this.el.querySelector('#arPlay').textContent = '▶'; }
+  closeInside() { if (!this.inside) return; this.inside.dispose(); this.insideG.parent && this.insideG.parent.remove(this.insideG); for (const o of this.hidden || []) o.visible = true; this.inside = null; this.hidden = [];
+    this.playing = this.wasPlaying !== false; this.el.querySelector('#arPlay').textContent = this.playing ? '⏸' : '▶'; }
   info(h) { const x = this.el.querySelector('#arInfo'); x.innerHTML = `<button class="arFold" title="${t('Hide / show the text')}">${x.classList.contains('fold') ? '▴' : '▾'}</button>` + h; x.querySelector('.arFold').onclick = e => { x.classList.toggle('fold'); e.target.textContent = x.classList.contains('fold') ? '▴' : '▾'; }; }
   live(h) { const x = this.el.querySelector('#arLive'), n = performance.now(); if (x && n - (this._lv || 0) > 250) { this._lv = n; x.innerHTML = h; } }
-  clear() { if (this.I) { this.I.dispose(); this.I = null; } this.stage.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.stage.clear(); this.upd = null; }
-  async load(m) { this.clear(); this.model = m; this.stage.rotation.set(0, 0, 0); if (!this.xr) { this.stage.scale.setScalar(1); const d = { gravity: (this.gview || 'gps') === 'gps' ? 1.9 : 1.4, solar: 1.4 }[m] || 1.25; this.cam.position.set(0, 0.5, 1).normalize().multiplyScalar(d); this.ctl.target.set(0, 0, 0); } this.el.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); this.time = 0;
+  clear() { this.deselect(); if (this.I) { this.I.dispose(); this.I = null; } this.stage.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.stage.clear(); this.upd = null; }
+  async load(m) { this.clear(); this.model = m; this.stage.rotation.set(0, 0, 0); if (!this.xr) { this.stage.scale.setScalar(1); const d = { gravity: (this.gview || 'gps') === 'gps' ? 1.9 : 1.4, solar: 1.4 }[m] || 1.25; this.homeD = d; this.cam.position.set(0, 0.5, 1).normalize().multiplyScalar(d); this.ctl.target.set(0, 0, 0); } this.el.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); this.time = 0;
     const S = this.stage, sunW = this.sunW, L = (s, en, km, h, col) => { const l = label(nm(en, km), h, col); l.userData.lab = true; l.visible = this.el.querySelector('#arLabels').checked; s.add(l); return l; };
     if (m === 'seasons') { // four Earths at the solstices and equinoxes, and one that travels through the year
       const sn = sun(0.09); S.add(sn); sunW.value.set(0, 0, 0); const R = 0.42; S.add(circle(R, 0, '#ffffff'));
@@ -134,7 +254,7 @@ export class ARLab {
     }
     if (m === 'moon') { const E = earth(0.1, sunW, { lines: false }); S.add(E.tilt); E.tilt.rotation.z = 0; sunW.value.set(30, 0, 0); // sunlight from the right
       const sn = sun(0.04); sn.position.set(0.85, 0, 0); S.add(sn); L(S, 'Sunlight →', 'ពន្លឺព្រះអាទិត្យ →', 0.04, '#ffe9a8').position.set(0.62, 0.12, 0);
-      const R = 0.38, mo = new THREE.Mesh(new THREE.SphereGeometry(0.03, 48, 24), litMat(tex('2k_moon.jpg'), null, sunW)); S.add(mo); S.add(circle(R, 0, '#8fa8c8'));
+      const R = 0.38, mo = new THREE.Mesh(new THREE.SphereGeometry(0.03, 48, 24), planetMat('2k_moon.jpg', sunW)); mo.userData = { isBody: true, id: 'Moon' }; S.add(mo); S.add(circle(R, 0, '#8fa8c8'));
       const PH = [['New Moon', 'ព្រះច័ន្ទថ្មី (ងងឹត)'], ['Waxing crescent', 'កើតចន្ទ្រកាល'], ['First quarter', 'កើត ៨ កើត'], ['Waxing gibbous', 'កើតជិតពេញ'], ['Full Moon', 'ព្រះច័ន្ទពេញបូណ៌មី'], ['Waning gibbous', 'រនោចបន្ទាប់ពីពេញ'], ['Last quarter', '៨ រោច'], ['Waning crescent', 'រោចចន្ទ្រកាល']];
       const syn = 29.530589, ref = Date.UTC(2000, 0, 6, 18, 14), age0 = ((Date.now() - ref) / 864e5) % syn; // today's real phase to start
       this.upd = dt => { const age = (age0 + this.time * 1.5) % syn, a = age / syn * 2 * Math.PI; mo.position.set(R * Math.cos(a), 0, -R * Math.sin(a)); mo.rotation.y = a + Math.PI; E.spin.rotation.y += dt * 1.2;
@@ -144,7 +264,7 @@ export class ARLab {
       // the Moon as seen from Earth at eight places on its orbit
       PH.forEach(([en, km], k) => { if (k % 2) return; const a = k / 8 * 2 * Math.PI, l = L(S, en, km, 0.035, '#cfe3ff'); l.position.set((R + 0.13) * Math.cos(a), 0.05, -(R + 0.13) * Math.sin(a)); });
     }
-    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=114');
+    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=115');
       const cv = await TZ.tzCanvas(2048, { alpha: 0.28 }), ov = new THREE.Mesh(new THREE.SphereGeometry(0.2515, 96, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); ov.material.map.colorSpace = THREE.SRGBColorSpace; E.spin.add(ov);
       const pin = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.04, 10), new THREE.MeshBasicMaterial({ color: 0xff3355 })); const ll = (la, lo, r) => new THREE.Vector3(r * Math.cos(la * D2R) * Math.cos(lo * D2R), r * Math.sin(la * D2R), -r * Math.cos(la * D2R) * Math.sin(lo * D2R));
       pin.position.copy(ll(12.5, 105, 0.27)); pin.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), pin.position.clone().normalize().negate()); E.spin.add(pin);
@@ -155,7 +275,7 @@ export class ARLab {
         this.live(`${t('Phnom Penh')} <b>${String(ph.getUTCHours()).padStart(2, '0')}:${String(ph.getUTCMinutes()).padStart(2, '0')}</b> (UTC+7) · UTC ${new Date(now).toISOString().slice(11, 16)} · ${new Date(now + 7 * 36e5).toISOString().slice(0, 10)}`); };
       this.info(`<b>${t('Earth now & time zones')}</b> · <span id="arLive"></span> · ${t('time runs 1 hour per second (pause for now)')}<br>${t('Coloured bands are time zones; the yellow outline is UTC+7 (Cambodia). Day and night follow the real Sun.')}`);
     }
-    if (m === 'inside') { const M = await import('./interior.js?v=114'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
+    if (m === 'inside') { const M = await import('./interior.js?v=115'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
       const E = M.octant(new THREE.Vector3(0.3, 0.6, 1)); this.I = new M.Interior(M.INTERIORS.Earth, { E, parent: g, surface: U => M.cutMaterial(new THREE.MeshStandardMaterial({ map: tex('2k_earth_daymap.jpg'), roughness: 0.9 }), U) }); this.I.setOn(true); this.I.lab.hidden = true; this.I.speed = this.speed;
       this.info(`<b>${t('Inside the Earth')}</b> · ${t('Pull the layers apart')} <input type="range" id="arSplit" min="0" max="1" step="0.01" value="0" style="width:160px"><br>${t('Crust, mantle, liquid outer core, solid inner core at their true depths (PREM).')}`);
       this.el.querySelector('#arSplit').oninput = e => this.I.setSplit(+e.target.value);
@@ -199,17 +319,23 @@ export class ARLab {
         this.info(`${tabs}<b>${t('Light bends round the Sun')}</b> · ${t('Starlight passing the edge of the Sun is bent by 1.75 arcseconds (here exaggerated about 100,000 times), so the star seems shifted. Measured in the solar eclipse of 1919, it was the first proof of Einstein’s general relativity.')}`); }
       this.el.querySelectorAll('[data-gv]').forEach(b => b.onclick = () => { this.gview = b.dataset.gv; this.load('gravity'); });
     }
-    if (m === 'solar') { const sn = sun(0.07); S.add(sn); sunW.value.set(0, 0, 0);
-      const P = [['Mercury', 'ពុធ', 0.39, 0.24, 0.012, '2k_mercury.jpg'], ['Venus', 'សុក្រ', 0.72, 0.62, 0.02, '2k_venus_atmosphere.jpg'], ['Earth', 'ផែនដី', 1, 1, 0.021, '2k_earth_daymap.jpg'], ['Mars', 'អង្គារ', 1.52, 1.88, 0.015, '2k_mars.jpg'], ['Jupiter', 'ព្រហស្បតិ៍', 5.2, 11.86, 0.045, '2k_jupiter.jpg'], ['Saturn', 'សៅរ៍', 9.54, 29.46, 0.038, '2k_saturn.jpg'], ['Uranus', 'អ៊ុយរ៉ានុស', 19.2, 84, 0.028, '2k_uranus.jpg'], ['Neptune', 'ណិបទូន', 30.1, 164.8, 0.027, '2k_neptune.jpg']];
-      this.pl = P.map(([en, km, au, yr, r, f], i) => { const R = 0.1 + Math.sqrt(au) * 0.085, m2 = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), litMat(tex(f), null, sunW)); S.add(circle(R, 0, '#5b6b84')); S.add(m2);
-        if (en === 'Saturn') { const rg = new THREE.Mesh(new THREE.RingGeometry(r * 1.3, r * 2.2, 64), new THREE.MeshBasicMaterial({ color: 0xd8c08a, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })); rg.rotation.x = -Math.PI / 2 + 0.47; m2.add(rg); }
-        const l = L(S, en, km, 0.03); return { m: m2, l, R, yr, a: i * 0.9 }; });
-      this.upd = dt => { for (const p of this.pl) { p.a += dt * 0.6 / p.yr; p.m.position.set(p.R * Math.cos(p.a), 0, -p.R * Math.sin(p.a)); p.m.rotation.y += dt; p.l.position.copy(p.m.position).add(new THREE.Vector3(0, 0.05, 0)); } };
-      this.info(`<b>${t('Solar System')}</b> · ${t('Distances are squeezed (square root) and planets enlarged so all fit on a table; speeds are true to each other: Earth goes round once while Neptune moves only 2°.')}`); }
+    if (m === 'solar') { const sn = sun(0.07); S.add(sn); sunW.value.set(0, 0, 0); L(sn, 'Sun', 'ព្រះអាទិត្យ', 0.035, '#ffe9a8').position.y = 0.13;
+      const P = [['Mercury', 0.39, 0.24, 0.012, '2k_mercury.jpg'], ['Venus', 0.72, 0.62, 0.02, '2k_venus_atmosphere.jpg', 0, '#ffe2a8'], ['Earth', 1, 1, 0.021], ['Mars', 1.52, 1.88, 0.015, '2k_mars.jpg', 0, '#ff9b6a'], ['Jupiter', 5.2, 11.86, 0.045, '2k_jupiter.jpg', 1, '#e8d2b0'], ['Saturn', 9.54, 29.46, 0.038, '2k_saturn.jpg', 0.7, '#f0e0b8'], ['Uranus', 19.2, 84, 0.028, '2k_uranus.jpg', 0, '#9fe6ef'], ['Neptune', 30.1, 164.8, 0.027, '2k_neptune.jpg', 0, '#6f9cff']];
+      this.pl = P.map(([id, au, yr, r, f, drift, ac], i) => { const R = 0.1 + Math.sqrt(au) * 0.085, piv = new THREE.Group(); S.add(piv); S.add(circle(R, 0, '#4b5b74'));
+        let body; if (id === 'Earth') { const E = earth(r, sunW, { lines: false }); piv.add(E.tilt); body = E.spin.children[0]; this.eSpin = E.spin;
+          const mp = new THREE.Group(); piv.add(mp); const mo = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 32, 16), planetMat('2k_moon.jpg', sunW)); mo.position.x = 0.045; mo.userData = { isBody: true, id: 'Moon' }; mp.add(mo); this.moonPiv = mp; }
+        else { body = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), planetMat(f, sunW, drift || 0)); body.userData = { isBody: true, id }; const tl = new THREE.Group(); tl.rotation.z = -(FACTS[id].tilt || 0) * D2R; tl.add(body); piv.add(tl);
+          if (ac) tl.add(atmo(r, ac, sunW, id === 'Venus' ? 1.3 : 0.8)); if (id === 'Saturn') tl.add(rings(r, sunW)); }
+        L(piv, id, FACTS[id].km, 0.03).position.y = r + 0.035; return { piv, body, R, yr, a: i * 0.9 + 0.4 }; });
+      this.upd = dt => { for (const p of this.pl) { p.a += dt * 0.6 / p.yr; p.piv.position.set(p.R * Math.cos(p.a), 0, -p.R * Math.sin(p.a)); p.body.rotation.y += dt * (p.body.userData.id === 'Venus' ? -0.2 : 1.2); }
+        if (this.moonPiv) this.moonPiv.rotation.y += dt * 6; sn.children[0].rotation.y += dt * 0.05; };
+      this.info(`<b>${t('Solar System')}</b> · ${t('Tap a planet, the Sun or the Moon to see its facts, fly to it and look inside.')}<br><span class="arNote">${t('Distances are squeezed (square root) and planets enlarged so all fit on a table; speeds are true to each other: Earth goes round once while Neptune moves only 2°.')}</span>`); }
   }
   loop(frame) {
     const now = performance.now(), dt = Math.min(0.1, (now - this.clock) / 1000) * (this.playing ? this.speed : 0); this.clock = now; this.time += dt;
-    if (this.upd) this.upd(dt); if (this.hl) this.handStep();
+    UT.value += Math.min(0.1, (now - (this._ut || now)) / 1000); this._ut = now; if (this.upd) this.upd(dt); if (this.hl) this.handStep(); this.stepFollow();
+    if (this.sel) { const p = this.sel.getWorldPosition(new THREE.Vector3()); this.hl3.position.copy(p); this.hl3.scale.setScalar(this.bodyR(this.sel) * 2.9); this.hl3.visible = !this.inside; }
+    if (this.inside) { this.inside.anim(Math.min(0.1, (now - (this._it || now)) / 1000)); this._it = now; if (!this.xr) this.inside.labels(this.cam, this.r.domElement, (en, km) => nm(en, km)); }
     if (frame && this.hts && !this.placed) { const rs = this.r.xr.getReferenceSpace(), hits = frame.getHitTestResults(this.hts); if (hits.length) { this.reticle.visible = true; this.reticle.matrix.fromArray(hits[0].getPose(rs).transform.matrix); } else this.reticle.visible = false; }
     else this.reticle.visible = false;
     if (!this.r.xr.isPresenting) this.ctl.update(); this.r.render(this.scene, this.cam);

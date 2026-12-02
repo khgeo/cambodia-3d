@@ -233,5 +233,18 @@
 "Loading hand tracking…": "កំពុងផ្ទុកការតាមដានដៃ…",
 "Hand tracking could not start": "មិនអាចចាប់ផ្ដើមតាមដានដៃ",
 "Hold your hand in front of the camera. Pinch thumb and index finger and move to turn the model; pinch with both hands and move them apart or together to zoom.": "ដាក់ដៃនៅមុខកាមេរ៉ា។ ច្បិចមេដៃ និងម្រាមចង្អុល ហើយផ្លាស់ទីដើម្បីបង្វិលគំរូ។ ច្បិចដោយដៃទាំងពីរ ហើយញែក ឬបង្រួមដៃដើម្បីពង្រីក ឬបង្រួម។",
-"Hide / show the text": "លាក់ / បង្ហាញអត្ថបទ"
+"Hide / show the text": "លាក់ / បង្ហាញអត្ថបទ",
+"Tap a planet, the Sun or the Moon to see its facts, fly to it and look inside.": "ប៉ះភព ព្រះអាទិត្យ ឬព្រះច័ន្ទ ដើម្បីមើលព័ត៌មាន ហោះទៅជិត និងមើលខាងក្នុង។",
+"Diameter": "អង្កត់ផ្ចិត",
+"From the Sun": "ចម្ងាយពីព្រះអាទិត្យ",
+"Day (one spin)": "ថ្ងៃ (បង្វិលមួយជុំ)",
+"Year (one orbit)": "ឆ្នាំ (វិលជុំមួយជុំ)",
+"Moons": "ផ្កាយរណបធម្មជាតិ",
+"Temperature": "សីតុណ្ហភាព",
+"Gravity (Earth = 1)": "ទំនាញ (ផែនដី = ១)",
+"Axis tilt": "ទេរអ័ក្ស",
+"Whole view": "មើលទាំងមូល",
+"Go closer": "ទៅជិត",
+"Sun": "ព្រះអាទិត្យ",
+"Moon": "ព្រះច័ន្ទ"
 }
