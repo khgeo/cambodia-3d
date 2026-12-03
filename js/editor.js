@@ -2,10 +2,10 @@
 // Features are kept in lon/lat in this browser (localStorage), rebuilt whenever the scene is rebuilt,
 // drivable (new roads join the Drive network) and exportable / importable as GeoJSON.
 import * as THREE from 'three';
-import { RoadNet } from './modes.js?v=122';
-import { instTrees } from './vegetation.js?v=122';
-import { loadShared, placeCopy } from './sharedmodels.js?v=122';
-import { makeBuildingMaterial } from './shaders.js?v=122';
+import { RoadNet } from './modes.js?v=123';
+import { instTrees } from './vegetation.js?v=123';
+import { loadShared, placeCopy } from './sharedmodels.js?v=123';
+import { makeBuildingMaterial } from './shaders.js?v=123';
 
 const KEY = 'cambodia3d.edits.v1';
 export const ROAD_TYPES = {
@@ -22,11 +22,13 @@ export const ROOF_COLS = { '#a8452f': 'Red tile', '#8a8f94': 'Zinc', '#3e6b98': 
 export const TREES = { coco: 'Coconut palm', sugarA: 'Sugar palm (Thnot)', round: 'Round tree', tall: 'Tall tree', wide: 'Wide tree (rain tree)', bush: 'Bush',
   cashew: 'Cashew (adult)', cashewYoung: 'Cashew (young, 3–4 years)', cashewOld: 'Cashew (old)',
   mango: 'Mango (adult)', mangoYoung: 'Mango (young, 4 years)', mangoOld: 'Mango (old)',
-  tamarind: 'Tamarind (adult)', tamarindYoung: 'Tamarind (young, 5 years)', tamarindOld: 'Tamarind (old)' };
+  tamarind: 'Tamarind (adult)', tamarindYoung: 'Tamarind (young, 5 years)', tamarindOld: 'Tamarind (old)',
+  thnot: 'Sugar palm, detailed (adult)', thnotYoung: 'Sugar palm, detailed (young)', thnotOld: 'Sugar palm, detailed (old, tall)' };
 // orchards: a polygon filled with rows of trees (Rupa 3D cashew models), rows along the longest side of the outline
 export const ORCHARDS = { cashew: 'Cashew (adult)', cashewYoung: 'Cashew (young, 3–4 years)', cashewOld: 'Cashew (old)', mixed: 'Cashew (mixed ages)',
   mango: 'Mango (adult)', mangoYoung: 'Mango (young, 4 years)', mangoOld: 'Mango (old)', mangoMixed: 'Mango (mixed ages)',
-  tamarind: 'Tamarind (adult)', tamarindYoung: 'Tamarind (young, 5 years)', tamarindOld: 'Tamarind (old)', tamarindMixed: 'Tamarind (mixed ages)' };
+  tamarind: 'Tamarind (adult)', tamarindYoung: 'Tamarind (young, 5 years)', tamarindOld: 'Tamarind (old)', tamarindMixed: 'Tamarind (mixed ages)',
+  thnot: 'Sugar palm, detailed (adult)', thnotYoung: 'Sugar palm, detailed (young)', thnotOld: 'Sugar palm, detailed (old, tall)', thnotMixed: 'Sugar palm, detailed (mixed ages)' };
 export const SPACINGS = { 6: '6 × 6 m', 7: '7 × 7 m', 8: '8 × 8 m', 10: '10 × 10 m', 12: '12 × 12 m' };
 const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -40,7 +42,7 @@ export function orchardPoints(P, kind, sp, seed) {
   for (let v = v0 + edge; v <= v1 - edge * 0.5; v += sp) for (let u = u0 + edge; u <= u1 - edge * 0.5; u += sp) {
     const x = u * ux + v * vx + (r() - 0.5) * 0.6, z = u * uz + v * vz + (r() - 0.5) * 0.6; if (!inside(P, x, z)) continue;
     let near = Infinity; for (let i = 0; i < P.length; i++) near = Math.min(near, segDist(P[i], P[(i + 1) % P.length], x, z)); if (near < edge * 0.8) continue;
-    const q = r(), k = kind === 'mixed' ? (q < 0.2 ? 'cashewYoung' : q < 0.85 ? 'cashew' : 'cashewOld') : kind === 'mangoMixed' ? (q < 0.2 ? 'mangoYoung' : q < 0.85 ? 'mango' : 'mangoOld') : kind === 'tamarindMixed' ? (q < 0.2 ? 'tamarindYoung' : q < 0.85 ? 'tamarind' : 'tamarindOld') : kind;
+    const q = r(), k = kind === 'mixed' ? (q < 0.2 ? 'cashewYoung' : q < 0.85 ? 'cashew' : 'cashewOld') : kind === 'mangoMixed' ? (q < 0.2 ? 'mangoYoung' : q < 0.85 ? 'mango' : 'mangoOld') : kind === 'tamarindMixed' ? (q < 0.2 ? 'tamarindYoung' : q < 0.85 ? 'tamarind' : 'tamarindOld') : kind === 'thnotMixed' ? (q < 0.2 ? 'thnotYoung' : q < 0.7 ? 'thnot' : 'thnotOld') : kind;
     if (r() < 0.03) continue; // a few gaps where a tree died
     out.push([x, z, k, 0.85 + r() * 0.3]); if (out.length >= 4000) break;
   }
