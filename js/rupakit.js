@@ -1,5 +1,5 @@
 // Models made with Rupa 3D Studio (https://khgeo.github.io/rupa-3d/), exported as GLB in metres with the base at 0:
-// rice hills at each growth stage (drawn near the camera) and cashew trees from young to old (Digitize → Tree / Orchard).
+// rice hills at each growth stage (drawn near the camera) cashew and mango trees from young to old (Digitize → Tree / Orchard).
 // Each model is merged into one geometry per material, given wind (the whole plant sways together, the base stays put)
 // and drawn as instances. Loading is lazy; until a model is ready the old procedural plants are used.
 import * as THREE from 'three';
@@ -15,6 +15,9 @@ export const RUPA_TREES = {
   cashew: ['cashew_adult_a', 'cashew_adult_b', 'cashew_adult_c'],
   cashewYoung: ['cashew_young_a', 'cashew_young_b'],
   cashewOld: ['cashew_old_a', 'cashew_adult_b'],
+  mango: ['mango_adult_a', 'mango_adult_b'],
+  mangoYoung: ['mango_young_a'],
+  mangoOld: ['mango_old_a', 'mango_adult_a'],
 };
 export const isRupaTree = k => !!RUPA_TREES[k];
 // crops on lots by land use (Field Boundaries → Land owners): models for young and grown plants
