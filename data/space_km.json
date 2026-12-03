@@ -246,5 +246,16 @@
 "Whole view": "មើលទាំងមូល",
 "Go closer": "ទៅជិត",
 "Sun": "ព្រះអាទិត្យ",
-"Moon": "ព្រះច័ន្ទ"
+"Moon": "ព្រះច័ន្ទ",
+"Camera pedalling": "ជាន់ឈ្នាន់តាមកាមេរ៉ា",
+"No bike sensor? The laptop camera watches your knees and head": "គ្មានឧបករណ៍ចាប់សញ្ញាកង់? កាមេរ៉ាកុំព្យូទ័រមើលជង្គង់ និងក្បាលរបស់អ្នក",
+"Starting the camera…": "កំពុងបើកកាមេរ៉ា…",
+"Loading body tracking…": "កំពុងផ្ទុកការតាមដានរាងកាយ…",
+"Put the camera where it sees your head and knees, then pedal.": "ដាក់កាមេរ៉ាឱ្យឃើញក្បាល និងជង្គង់ រួចជាន់ឈ្នាន់។",
+"Camera pedalling could not start: ": "មិនអាចចាប់ផ្ដើមជាន់ឈ្នាន់តាមកាមេរ៉ា៖ ",
+"Stop camera pedalling": "បញ្ឈប់ជាន់ឈ្នាន់តាមកាមេរ៉ា",
+"knees": "ជង្គង់",
+"movement (rough)": "ចលនា (ប្រហាក់ប្រហែល)",
+"looking left": "មើលឆ្វេង",
+"looking right": "មើលស្ដាំ"
 }

@@ -5,8 +5,9 @@
 //   • Cycling Power (0x1818) or Speed & Cadence (0x1816) sensors; a heart-rate strap (0x180D).
 // Speed: from power and the slope (a road-bike physics model), else from the bike's own speed, else from cadence.
 // Without a bike: ↑/↓ keys or the slider pedal for you. ←/→ choose the turn at the next junction.
+// 📷 Camera pedalling (ridecam.js): the laptop camera reads your knees (cadence) and head (look left/right, turn).
 import * as THREE from 'three';
-import { t } from './i18n.js?v=120';
+import { t } from './i18n.js?v=121';
 
 const FTMS = 0x1826, IBD = 0x2ad2, FCP = 0x2ad9, CPS = 0x1818, CPM = 0x2a63, CSC = 0x1816, CSCM = 0x2a5b, HRS = 0x180d, HRM = 0x2a37;
 const norm = a => ((a + 540) % 360) - 180, WHEEL = 2.105;
@@ -43,7 +44,7 @@ export class Ride {
     this.active = true; if (w.mode !== 'orbit') w.setMode('orbit'); if (w.nav && w.nav.active) w.nav.close(); w.controls.enabled = false;
     this.hud(); this.bikeModel(); addEventListener('keydown', this._key); addEventListener('keyup', this._keyUp); document.body.classList.add('ride-on'); }
   close() { const w = this.w; this.active = false; w.controls.enabled = true; removeEventListener('keydown', this._key); removeEventListener('keyup', this._keyUp);
-    if (this.box) { this.box.remove(); this.box = null; } if (this.rider) { w.scene.remove(this.rider); this.rider = null; } if (this.bars) { w.camera.remove(this.bars); w.scene.remove(w.camera); this.bars = null; }
+    if (this.camT) this.camT.stop(); if (this.box) { this.box.remove(); this.box = null; } if (this.rider) { w.scene.remove(this.rider); this.rider = null; } if (this.bars) { w.camera.remove(this.bars); w.scene.remove(w.camera); this.bars = null; }
     if (this.fov0 != null) { w.camera.fov = this.fov0; w.camera.updateProjectionMatrix(); this.fov0 = null; }
     document.body.classList.remove('ride-on'); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); this.onClose && this.onClose(); }
   key(e, down) { if (!this.active || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key;
@@ -87,7 +88,10 @@ export class Ride {
     let e = G.E[this.e]; const ex = w.exag || w.D.stats.exag || 1, grade = e.L > 0.5 ? (G.Y[e.b] - G.Y[e.a]) / ex / e.L : 0; this.grade = this.grade == null ? grade : this.grade + (grade - this.grade) * Math.min(1, dt * 1.5);
     // where the speed comes from
     const live = this.src && now - S.at < 3000; if (live && now - S.at > 2500) S.cad = 0;
-    if (!live) { const pk = this.kUp ? 1 : this.kDn ? -1 : 0; this.virt = THREE.MathUtils.clamp(this.virt + pk * 60 * dt, 0, 120); }
+    const cm = this.camT && this.camT.step(now); if (cm && !live) this.virt = cm.cad;
+    if (cm) { this.camLook = (this.camLook || 0) + (cm.yaw * 1.0 - (this.camLook || 0)) * Math.min(1, dt * 6); // look where your head turns
+      if (Math.abs(cm.yaw) > 0.4) { this.headT = (this.headT || 0) + dt; if (this.headT > 0.7 && now - (this.headCd || 0) > 2500) { this.headCd = now; this.turn(cm.yaw > 0 ? 'left' : 'right'); } } else this.headT = 0; }
+    if (!live && !cm) { const pk = this.kUp ? 1 : this.kDn ? -1 : 0; this.virt = THREE.MathUtils.clamp(this.virt + pk * 60 * dt, 0, 120); }
     const cad = live ? S.cad : this.virt, pow = live ? (S.hasPow ? S.pow : null) : this.virt * 2.2;
     let target; if (pow != null && this.useP !== false) target = this.vFromP(Math.max(0, pow), this.grade); else if (live && S.bikeV != null) target = S.bikeV; else target = cad * 0.093;
     if (live && cad < 5 && !(S.bikeV > 0.5) && !(S.pow > 5)) target = 0;
@@ -109,7 +113,7 @@ export class Ride {
     const fx = Math.sin(this.hdS), fz = Math.cos(this.hdS); this.bob += dt * (this.cad || 0) / 60 * Math.PI * 2;
     this.ob = this.ob || { pos: new THREE.Vector3(), fwd: new THREE.Vector3(), cur: 0 }; this.ob.pos.set(x, y, z); this.ob.fwd.set(fx, 0, fz); this.ob.cur = this.v;
     if (this.rider) { this.rider.position.set(x, y, z); this.rider.rotation.y = this.hdS; this.rider.userData.spin(this.v * dt / 0.34, this.bob); this.rider.visible = this.cam !== 'eye'; }
-    let pos, look; if (this.cam === 'eye') { pos = new THREE.Vector3(x + fx * 0.2, y + 1.62 + Math.sin(this.bob * 2) * 0.012 * Math.min(1, this.cad / 60), z + fz * 0.2); look = new THREE.Vector3(x + fx * 20, y + 1.2 + this.grade * 20, z + fz * 20); }
+    let pos, look; if (this.cam === 'eye') { pos = new THREE.Vector3(x + fx * 0.2, y + 1.62 + Math.sin(this.bob * 2) * 0.012 * Math.min(1, this.cad / 60), z + fz * 0.2); const la = this.hdS + (this.camLook || 0); look = new THREE.Vector3(x + Math.sin(la) * 20, y + 1.2 + this.grade * 20, z + Math.cos(la) * 20); }
     else { pos = new THREE.Vector3(x - fx * 6, y + 3.2, z - fz * 6); look = new THREE.Vector3(x + fx * 8, y + 1, z + fz * 8); }
     w.camera.position.lerp(pos, this.snap ? 1 : 1 - Math.exp(-dt * 10)); w.controls.target.lerp(look, this.snap ? 1 : 1 - Math.exp(-dt * 8)); this.snap = false; w.camera.lookAt(w.controls.target);
     if (this.bars) this.bars.visible = this.cam === 'eye'; const fov = this.cam === 'eye' ? 62 : 50; if (w.camera.fov !== fov) { if (this.fov0 == null) this.fov0 = w.camera.fov; w.camera.fov = fov; w.camera.updateProjectionMatrix(); }
@@ -149,13 +153,15 @@ export class Ride {
       <div><b id="rdCad">0</b><span>rpm</span></div><div><b id="rdPow">0</b><span>W</span></div><div><b id="rdHr">–</b><span>❤️ bpm</span></div>
       <div><b id="rdDist">0.00</b><span>km</span></div><div><b id="rdTime">0:00</b><span>${t('time')}</span></div><div><b id="rdKcal">0</b><span>kcal</span></div><div><b id="rdGrade">0.0%</b><span>${t('slope')}</span></div></div>
     <div class="rdFlash" id="rdFlash" hidden></div>
-    <div class="rdCtl"><div class="rdRow"><button id="rdConn">🚲 ${t('Connect bike')}</button><button id="rdAll" title="${t('Bike not in the list? Show all Bluetooth devices')}">🔎</button><button id="rdHrB">❤️ ${t('Heart rate')}</button><span id="rdStat">${t('No bike connected – use ↑ / ↓ or the slider to pedal')}</span></div>
+    <div class="rdCtl"><div class="rdRow"><button id="rdConn">🚲 ${t('Connect bike')}</button><button id="rdAll" title="${t('Bike not in the list? Show all Bluetooth devices')}">🔎</button><button id="rdHrB">❤️ ${t('Heart rate')}</button><button id="rdCamP" title="${t('No bike sensor? The laptop camera watches your knees and head')}">📷 ${t('Camera pedalling')}</button><span id="rdStat">${t('No bike connected – use ↑ / ↓ or the slider to pedal')}</span></div>
       <div class="rdRow"><label>${t('Virtual pedalling')} <input type="range" id="rdVirt" min="0" max="120" value="0"></label>
         <button id="rdL" title="${t('Turn left at the next junction')} (←)">⬅</button><button id="rdR" title="${t('Turn right at the next junction')} (→)">➡</button>
         <button id="rdCam" title="C">🎥 ${t('View')}</button><button id="rdPause">⏸</button><button id="rdFull" title="F">📺 ${t('Full screen (TV)')}</button><button id="rdHide" title="H">▾</button><button id="rdX">✕</button></div>
       <div class="rdHint">${t('Keys: ↑ ↓ pedal (no bike) · ← → turn at the next junction · C view · F full screen · H hide controls · Esc stop')}</div></div>`;
     document.body.appendChild(d); const $ = id => d.querySelector('#' + id);
-    $('rdConn').onclick = () => this.connect(); $('rdAll').onclick = () => this.connect(true); $('rdHrB').onclick = () => this.connectHR(); $('rdVirt').oninput = e => this.virt = +e.target.value;
+    $('rdConn').onclick = () => this.connect(); $('rdAll').onclick = () => this.connect(true); $('rdHrB').onclick = () => this.connectHR();
+    $('rdCamP').onclick = async () => { if (this.camT) { this.camT.stop(); return; } const M = await import('./ridecam.js?v=121'); this.camT = new M.RideCam(this); $('rdCamP').classList.add('on');
+      this.camT.onStop = () => { this.camT = null; $('rdCamP').classList.remove('on'); }; if (!(await this.camT.start())) setTimeout(() => this.camT && this.camT.stop(), 6000); }; $('rdVirt').oninput = e => this.virt = +e.target.value;
     $('rdL').onclick = () => this.turn('left'); $('rdR').onclick = () => this.turn('right'); $('rdCam').onclick = () => this.cam = this.cam === 'eye' ? 'chase' : 'eye';
     $('rdPause').onclick = e => { this.paused = !this.paused; e.target.textContent = this.paused ? '▶' : '⏸'; }; $('rdFull').onclick = () => this.fullscreen(); $('rdHide').onclick = () => d.classList.toggle('min'); $('rdX').onclick = () => this.close();
     d.querySelector('.rdStats').onclick = () => d.classList.remove('min'); }
