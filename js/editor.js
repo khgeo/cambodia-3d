@@ -2,9 +2,10 @@
 // Features are kept in lon/lat in this browser (localStorage), rebuilt whenever the scene is rebuilt,
 // drivable (new roads join the Drive network) and exportable / importable as GeoJSON.
 import * as THREE from 'three';
-import { RoadNet } from './modes.js?v=117';
-import { instTrees } from './vegetation.js?v=117';
-import { makeBuildingMaterial } from './shaders.js?v=117';
+import { RoadNet } from './modes.js?v=118';
+import { instTrees } from './vegetation.js?v=118';
+import { loadShared, placeCopy } from './sharedmodels.js?v=118';
+import { makeBuildingMaterial } from './shaders.js?v=118';
 
 const KEY = 'cambodia3d.edits.v1';
 export const ROAD_TYPES = {
@@ -60,7 +61,7 @@ export class Editor {
   constructor(world) {
     this.w = world; this.group = new THREE.Group(); this.preview = new THREE.Group(); this.tool = 'road'; this.verts = []; this.active = false;
     this.snapOn = true;
-    this.opts = { road: 'residential', floors: 1, roof: 'gable', wall: '#e9e4d8', roofC: '#a8452f', tree: 'coco', rect: true, stilt: false, orchard: 'cashew', spacing: 8 };
+    this.opts = { road: 'residential', floors: 1, roof: 'gable', wall: '#e9e4d8', roofC: '#a8452f', tree: 'coco', rect: true, stilt: false, orchard: 'cashew', spacing: 8, model: '', modelName: '', modelScale: 1, modelRot: 0, modelRandRot: true };
     try { this.features = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { this.features = []; }
     this.tex = {};
   }
@@ -124,6 +125,7 @@ export class Editor {
     if ((t === 'building' && !this.opts.rect || t === 'pond' || t === 'orchard') && this.verts.length >= 3 && Math.hypot(this.verts[0].x - x, this.verts[0].z - z) < 0.01) { this.finish(); return; }
     if (t === 'delete') { this.deleteNear(x, z); return; }
     if (t === 'tree') { this.addFeature({ type: 'tree', coords: [this.ll(x, z)], props: { kind: this.opts.tree, s: 0.85 + Math.random() * 0.4 } }); return; }
+    if (t === 'model') { if (!this.opts.model) return; this.addFeature({ type: 'model', coords: [this.ll(x, z)], props: { mid: this.opts.model, name: this.opts.modelName || '', s: +this.opts.modelScale || 1, rot: this.opts.modelRandRot ? Math.random() * 360 : (+this.opts.modelRot || 0) } }); return; }
     this.verts.push({ x, z });
     if (t === 'building' && this.opts.rect && this.verts.length === 3) { this.finish(); return; }
     this.drawPreview(); this.onChange && this.onChange();
@@ -152,7 +154,7 @@ export class Editor {
     for (const f of this.features) {
       if (!this.inAOI(f)) continue; const P = f.coords.map(c => this.xz(c));
       let d = Infinity;
-      if (f.type === 'tree') d = Math.hypot(P[0].x - x, P[0].z - z);
+      if (f.type === 'tree' || f.type === 'model') d = Math.hypot(P[0].x - x, P[0].z - z);
       else { if ((f.type === 'building' || f.type === 'pond' || f.type === 'orchard') && inside(P, x, z)) d = 0; for (let i = 0; i < P.length - 1 + (f.type === 'road' ? 0 : 1); i++) d = Math.min(d, segDist(P[i], P[(i + 1) % P.length], x, z)); }
       if (d < bd) { bd = d; best = f; }
     }
@@ -161,7 +163,7 @@ export class Editor {
   clearAll() { this.features = this.features.filter(f => !this.inAOI(f)); this.save(); this.rebuild(); this.onChange && this.onChange(); }
   /* ---- 3D ---- */
   rebuild() {
-    const w = this.w; if (!w.D || !w.hAt) return; this.snapIdx = null;
+    const w = this.w; if (!w.D || !w.hAt) return; this.snapIdx = null; const gen = this.gen = (this.gen || 0) + 1;
     this.group.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); this.group.clear();
     if (!this.group.parent) w.root.add(this.group); if (!this.preview.parent) w.root.add(this.preview);
     const here = this.features.filter(f => this.inAOI(f)), roads = here.filter(f => f.type === 'road'), blds = here.filter(f => f.type === 'building'), trees = here.filter(f => f.type === 'tree'), ponds = here.filter(f => f.type === 'pond'), orchards = here.filter(f => f.type === 'orchard');
@@ -185,6 +187,11 @@ export class Editor {
       for (const b of list) this.block(b.ring);
     }
     // trees: the same instanced models as the image-derived forest
+    // your models from Rupa 3D (this browser's shared storage); placed when loaded, the editor rebuilds once they arrive
+    for (const f of here.filter(f => f.type === 'model')) {
+      const p = this.xz(f.coords[0]), pr = loadShared(f.props.mid), g = this.group;
+      pr.then(tpl => { if (!tpl || this.gen !== gen || !this.features.includes(f)) return; const c = placeCopy(tpl); c.position.set(p.x, w.hAt(p.x, p.z) - 0.02, p.z); c.rotation.y = (f.props.rot || 0) * Math.PI / 180; c.scale.setScalar(f.props.s || 1); g.add(c); });
+    }
     if (trees.length || orchards.length) {
       const L = {}; for (const f of trees) { const p = this.xz(f.coords[0]); (L[f.props.kind] = L[f.props.kind] || []).push([p.x, p.z, f.props.kind === 'bush' ? 1.4 : (f.props.s || 1) * (f.props.kind.length > 4 && !f.props.kind.startsWith('sugar') ? 1 : 1) * (['round', 'tall', 'wide'].includes(f.props.kind) ? 3.2 : 1)]); }
       // orchards: rows of cashew trees inside the outline (the same trees every time: seeded from the orchard's id)

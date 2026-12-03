@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cambodia 3D Landscape</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/app.css?v=117">
+<link rel="stylesheet" href="css/app.css?v=118">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="importmap">
 {"imports":{
@@ -227,7 +227,7 @@
   <div id="editPanel" class="rpanel" hidden>
     <div class="row lphead"><b>✏️ Digitize</b><span id="edHint" class="hint"></span><button id="edMin" title="Hide / show">▴</button><button id="edClose" title="Close">✕</button></div>
     <div id="edContent">
-      <div class="row svtabs edtabs"><button data-et="road" class="on">🛣 Road</button><button data-et="building">🏠 Building</button><button data-et="tree">🌴 Tree</button><button data-et="pond">💧 Pond</button><button data-et="orchard" title="Cashew orchard">🌳 Orchard</button><button data-et="delete" title="Tap a feature to delete it">🗑</button></div>
+      <div class="row svtabs edtabs"><button data-et="road" class="on">🛣 Road</button><button data-et="building">🏠 Building</button><button data-et="tree">🌴 Tree</button><button data-et="pond">💧 Pond</button><button data-et="orchard" title="Cashew orchard">🌳 Orchard</button><button data-et="model" title="Your models from Rupa 3D">📦 Model</button><button data-et="delete" title="Tap a feature to delete it">🗑</button></div>
       <div id="edHelp" class="svhelp"></div>
       <div class="edopt" data-for="road"><div class="row"><span>Type</span><select id="edRoad"></select></div></div>
       <div class="edopt" data-for="building">
@@ -236,6 +236,10 @@
         <div class="row"><label><input type="checkbox" id="edRect" checked> Rectangle (3 taps)</label><label><input type="checkbox" id="edStilt"> On stilts</label></div>
       </div>
       <div class="edopt" data-for="tree"><div class="row"><span>Kind</span><select id="edTree"></select></div></div>
+      <div class="edopt" data-for="model"><div class="row"><span>Model</span><select id="edModel"></select><button id="edModelRefresh" title="Refresh list">↻</button></div>
+        <div class="row"><span>Scale</span><input id="edModelScale" type="number" min="0.1" max="20" step="0.1" value="1" style="width:64px"><label><input type="checkbox" id="edModelRand" checked> Random turn</label></div>
+        <div class="row"><img id="edModelThumb" alt="" hidden style="width:64px;height:64px;border-radius:6px;object-fit:cover"><span id="edModelNone">No models yet. Make one in <a href="../rupa-3d/" target="_blank" rel="noopener">Rupa 3D</a> and press Send to Cambodia 3D.</span></div>
+        <div class="row"><a href="../rupa-3d/" target="_blank" rel="noopener">Open Rupa 3D ↗</a></div></div>
       <div class="edopt" data-for="orchard"><div class="row"><span>Trees</span><select id="edOrch"></select><span>Spacing</span><select id="edSp"></select></div></div>
       <div class="row"><label title="Snap to road centrelines and ends, building and house corners, your own features, survey points and parcels; squares corners to 90°"><input type="checkbox" id="edSnap" checked> 🧲 Snap</label><span id="edSnapKind" class="svhelp" style="margin:0"></span></div>
       <div class="row edact"><button id="edFinish" class="primary" title="Right-click or Enter also finishes">✓ Finish (right-click)</button><button id="edUndo">↶ Undo</button><button id="edCancel">✕ Cancel</button></div>
@@ -692,6 +696,6 @@
   <div id="progress" hidden><div class="spin"></div><span id="progressText">Loading…</span></div>
   <button id="creditBtn" title="Show / hide the data credits">ⓘ</button><div id="credit"></div>
 </section>
-<script type="module" src="js/app.js?v=117"></script>
+<script type="module" src="js/app.js?v=118"></script>
 </body>
 </html>

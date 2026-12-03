@@ -138,6 +138,7 @@ Tactical symbols: flags stand on their own staff (the foot of the staff is the p
 - **Building:** a rectangle in 3 taps or any polygon, with floors, gable/hip/flat roof, wall and roof colours, and optional stilts (Khmer house). Built with the same builder as OSM buildings, so it has windows that light up at night.
 - **Tree:** coconut, sugar palm, mango/round, tall, rain tree or bush, using the same models as the forest, or **cashew** (young, adult, old) from [Rupa 3D Studio](https://khgeo.github.io/rupa-3d/).
 - **Pond:** water at bank level, with reflections.
+- **Model:** place your own models from [Rupa 3D](https://khgeo.github.io/rupa-3d/). In Rupa, press Export → **Send to Cambodia 3D**; here, open Digitize → **📦 Model**, pick it (with its picture and height), set the scale and tap the map. Both apps are on khgeo.github.io, so they share this browser's storage; models stay on this computer. To put a model on the public map for everyone, add its GLB to the repo.
 - **Orchard:** tap around a farm and it fills with rows of cashew trees (6–12 m spacing, rows along the longest side, a few gaps). Choose young, adult, old or mixed ages. Each tree is one of several Rupa 3D models, so the rows are not clones. GeoJSON polygons with `kind = orchard` or `landuse = cashew` import as orchards.
 - **Delete:** tap a feature to delete it.
 

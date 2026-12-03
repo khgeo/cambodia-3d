@@ -346,7 +346,11 @@ export const KM = {
   'Tap to plant a tree. Each tap adds one.': 'ចុចដើម្បីដាំដើមឈើ។ ចុចម្ដង បានមួយដើម។', 'Tap around the pond edge, then ✓ Finish. Water sits at the lowest bank height.': 'ចុចជុំវិញមាត់ស្រះ រួច ✓ បញ្ចប់។ ទឹកនៅកម្រិតមាត់ច្រាំងទាបបំផុត។',
   'Tap one of your own features to delete it (roads, buildings, trees, ponds, orchards you added).': 'ចុចលើវត្ថុដែលអ្នកបានបន្ថែម ដើម្បីលុប (ផ្លូវ អគារ ដើមឈើ ស្រះ ចម្ការ)។',
   'Tap around the orchard edge, then ✓ Finish. It is filled with rows of cashew trees (Rupa 3D models).': 'ចុចជុំវិញព្រំចម្ការ រួច ✓ បញ្ចប់។ ចម្ការនឹងពេញដោយជួរដើមស្វាយចន្ទី (ម៉ូដែល Rupa 3D)។',
-  'Orchard': 'ចម្ការ', 'Cashew orchard': 'ចម្ការស្វាយចន្ទី', 'orchards': 'ចម្ការ',
+  'Orchard': 'ចម្ការ',
+  '📦 Model': '📦 ម៉ូដែល', 'Random turn': 'បង្វិលចៃដន្យ', 'Open Rupa 3D ↗': 'បើក Rupa 3D ↗', 'Your models from Rupa 3D': 'ម៉ូដែលរបស់អ្នកពី Rupa 3D', 'Refresh list': 'ផ្ទុកបញ្ជីឡើងវិញ',
+  'Make a model in Rupa 3D and press Send to Cambodia 3D there, then pick it here and tap the map to place it. Models are kept in this browser.': 'បង្កើតម៉ូដែលក្នុង Rupa 3D ហើយចុច ផ្ញើទៅ Cambodia 3D រួចជ្រើសវានៅទីនេះ ហើយចុចលើផែនទីដើម្បីដាក់។ ម៉ូដែលរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។',
+  'Tap one of your own features to delete it (roads, buildings, trees, ponds, orchards, models you added).': 'ចុចលើវត្ថុដែលអ្នកបានបន្ថែម ដើម្បីលុប (ផ្លូវ អគារ ដើមឈើ ស្រះ ចម្ការ ម៉ូដែល)។',
+  'models': 'ម៉ូដែល', 'Cashew orchard': 'ចម្ការស្វាយចន្ទី', 'orchards': 'ចម្ការ',
   'Cashew (adult)': 'ស្វាយចន្ទី (ពេញវ័យ)', 'Cashew (young, 3–4 years)': 'ស្វាយចន្ទី (ក្មេង ៣–៤ ឆ្នាំ)', 'Cashew (old)': 'ស្វាយចន្ទី (ចាស់)', 'Cashew (mixed ages)': 'ស្វាយចន្ទី (អាយុចម្រុះ)',
   // cross-section
   'Cross-section': 'កាត់ទទឹង', 'Cut wall in 3D': 'ជញ្ជាំងកាត់ក្នុង 3D', 'New line': 'ខ្សែថ្មី', 'Tap point A on the ground or on the inset map': 'ចុចចំណុច A លើដី ឬលើផែនទីតូច', 'Now tap point B': 'ឥឡូវចុចចំណុច B',
