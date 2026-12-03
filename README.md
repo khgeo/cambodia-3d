@@ -4,6 +4,8 @@ Pick any area in Cambodia on a satellite map and turn it into a 3D scene. The sc
 
 **Live site:** https://khgeo.github.io/cambodia-3d/
 
+![A village below a forested hill as a 3D scene: terrain, trees, sugar palms, houses, roads and power lines](docs/screenshots/hero.jpg)
+
 ## How it works
 - **2D map (whole country):** MapLibre with Esri World Imagery or Google satellite. Main roads come from `data/overview_roads.geojson` (3 MB). When you zoom in past z12.5, only the z13 OSM tiles in view are loaded.
 - **Area of interest:** tap to place a 0.5–4 km square, draw a box, or search a place. The URL hash (`#aoi=w,s,e,n`) makes an area shareable.
@@ -50,6 +52,9 @@ When walking or driving with a mouse or trackpad, the view follows the cursor wi
 
 ## Layers: pull apart and explore
 **🗂 Layers** separates the landscape into an animated exploded stack around the satellite surface:
+
+![Layers pulled apart: traffic, buildings, trees, roads, satellite surface, land cover, elevation, soils, geology and deep Earth](docs/screenshots/layers.jpg)
+
 - **Above the surface (they rise):** water · roads, rail and bridges · trees and plants · buildings · traffic and people.
 - **Below the surface (they sink):** land cover classified from the imagery · elevation (hypsometric tint, hillshade and contours) · topsoil 15–30 cm · subsoil 100–200 cm · geology.
 
@@ -78,6 +83,9 @@ Hover an icon for its name. On phones the rail moves to the bottom. **ខ្ម�
 
 ## Land cover: 13 classes
 Each 2.5 m cell is classified from the satellite image (water, canopy, green, bare, built). The class is then refined using:
+
+![Land cover ground style with the 13-class statistics panel](docs/screenshots/landcover-stats.jpg)
+
 - canopy density
 - nearness to houses and water
 - slope
@@ -106,6 +114,9 @@ These classes are used by the *Land cover* ground style, the statistics panel, t
 
 ### Train the land cover (🖌️)
 Correct the classification yourself (supervised classification). Tick "Satellite image on top" (or press I) to check the image under the classes. Left-drag paints; right-drag rotates, Shift + right-drag pans, the wheel zooms, hold Space to move with the left button, or switch to ✋ Move (M). Pick the class you see in the image, then paint over it on the ground. A Gaussian naive-Bayes model learns from your strokes (image colour, greenness, saturation, texture, tree density, slope, nearness to water and villages) together with samples of the automatic map, and re-classifies the whole area live. Only cells it is confident about change (set the confidence); your painted cells always keep your class; OpenStreetMap water, roads and buildings stay as mapped. Your samples are kept in this browser and can be used in every area you open, so the model keeps learning. The edited land cover goes into the topographic map and the GeoPackage (land_cover raster + land_cover_training points).
+
+![Training the land cover by painting classes on the ground](docs/screenshots/train-landcover.jpg)
+
 
 ## Topographic map (🗺)
 Builds an A4, A3 or A2 sheet (landscape or portrait) at an automatic or chosen scale, in Khmer, English or both. It contains:
@@ -148,6 +159,9 @@ New roads clear their way: trees, image houses and OpenStreetMap buildings under
 
 ## Rupa 3D models
 `models/rupa/` holds game-ready GLB models made with [Rupa 3D Studio](https://khgeo.github.io/rupa-3d/) (Smart Mesh, real size in metres):
+
+![Cashew trees from Rupa 3D placed with Digitize → Model](docs/screenshots/digitize-cashew.jpg)
+
 - **Rice hills** for all nine growth stages (germination → stubble). Within about 6 m of the camera (3.5 m on phones) the procedural rice is replaced by these, with textured blades and grains; further out the light procedural hills stay.
 - **Cashew trees**: two young (3–4 years), three adult and one old sprawling tree, used by Digitize → Tree and Orchard and on Cashew lots. They have real cashew bark from a photo, leaves in tufts at the branch ends (open crown), and bunches of red, orange, yellow and green apples with nuts (80–120 per grown tree, shown at 1.5× size so they read from a distance).
 - **Mango trees**: one young (4 years), two adult and one old tree, used by Digitize → Tree and Orchard and on Fruit tree lots. Dense dark-green dome with leaves crowded in whorls at the shoot ends (from photos), some drooping red young leaves, real mango bark from a photo, and bunches of green mangoes hanging on long stalks.
@@ -183,7 +197,24 @@ Place a radar station on the ground: the antenna turns, a fan-shaped beam (from 
 ## Whole Earth (🌍)
 Keep zooming out past the farthest view (or press 🌍). Zoom back in anywhere and high-resolution Esri imagery loads down to a few kilometres above the ground. and the scene becomes the globe, with your area marked as a small plate. The Earth shows the real day and night now, live clouds from the Himawari, GOES-East and GOES-West geostationary satellites (NASA GIBS, infrared, about 10–20 minutes old; Europe, Africa and the Indian Ocean are not covered by these three), live wind and temperature (Open-Meteo, animated; finer near where you look so storms show their turning), rain (NASA IMERG), tropical cyclones from GDACS with their past track, forecast track and wind areas, satellites on their real orbits from CelesTrak (Earth observation: Landsat 8/9 and Sentinel-1/2/3/5P/6 labelled with their orbit, ground track and imaging swath, and the next daylight imaging passes over your area for the next 10 days; GPS with PRN numbers and which GPS satellites your area sees now; space stations, brightest, GPS, weather, Starlink), aircraft with their routes (simulated world traffic, or live through your proxy via OpenSky) and your radar, which keeps scanning with its real range and the aircraft it detects. The ⓘ button hides the credits bar. Zoom down onto your area, or press "Back to my 3D area", to return.
 
+| | |
+|---|---|
+| ![The globe at night with live aircraft, satellites and orbits](docs/screenshots/whole-earth.jpg) | ![Southeast Asia with live rain (NASA IMERG), wind and aircraft](docs/screenshots/whole-earth-rain.jpg) |
+
+
+## Urban Analytics and rice mapping
+Two of the QGIS plugins also run inside the 3D area (Earth Engine, project gee-geotech):
+- **🏙️ Urban Analytics** (port of the Urban Analytics QGIS plugin): building-level population, walking and motorbike access to education, health and retail over the street network, amenity clusters, greenery, heat, flood exposure and livability for a chosen persona; tap a building for its numbers; export buildings as CSV or GeoJSON.
+- **🌱 Rice Ecosystem Mapper** (port of the Rice Ecosystem Mapper QGIS plugin): rice ecosystems for one crop year from Sentinel-1 and Sentinel-2 time series (rainfed lowland, wet-season double, irrigated multiple-crop, dry-season irrigated, flood-recession, deepwater candidate), with hectares per class and crops per year, draped on the 3D ground. **Rice SOS Mapper** maps the planting date (start of season) the same way.
+
+| | |
+|---|---|
+| ![Urban Analytics: livability per building for families with children](docs/screenshots/urban-analytics.jpg) | ![Rice Ecosystem Mapper draped on the 3D area along a river](docs/screenshots/rice-ecosystem.jpg) |
+
 ## Geospatial intelligence tools
+
+![Change detection against the Esri Wayback archive: new roofs, roads, vegetation gain and water](docs/screenshots/change-detection.jpg)
+
 - **Zoom to the cursor** in the 3D scene and on the globe; **right-click** finishes the line or area you are drawing (digitize, tactical, survey).
 - **MGRS** grid references in the readout, and you can type an MGRS reference (e.g. `48P VU 58981 50268`) in Survey → Go to.
 - **🕘 Change detection**: compare the scene with any older version of the Esri World Imagery archive (Wayback) for the same area — swipe, before / after, or a change map (new roofs, roads or clearing; vegetation gain; water) with the changed area in % and hectares.
@@ -200,6 +231,11 @@ Keep zooming out past the farthest view (or press 🌍). Zoom back in anywhere a
 In ⛅ Environment, "Live weather & time here" reads the current weather for the area from Open-Meteo (temperature, humidity, cloud, wind, rain, today's range) every 15 min and sets the scene's weather and the local time.
 
 ## Survey: measure, mark and go to
+
+| | |
+|---|---|
+| ![Survey → Area: flat and 3D surface area, perimeter, elevation and cut/fill](docs/screenshots/survey-area.jpg) | ![Survey → Distance along the ground with segment slopes and an elevation profile](docs/screenshots/survey-distance.jpg) |
+
 Open **📐 Survey**. It has three tools:
 - **📍 Points:** tap to drop points. In Walk mode the surveyor carries a GNSS rover pole (antenna, controller and level bubble), and **Mark** (or the M key) records the point where the pole tip touches the ground. Each point gets an ID, a code (corner, tree, well…), lat/lon, UTM 48N E/N and an elevation. A stake with a flag and a label is drawn at each point.
 - **📏 Distance:** a route draped on the terrain. Results: distance along the ground (3D), horizontal distance, straight A→B, climb and descent, height change and grade, steepest slope over 10 m, and bearing. Each segment is labelled with its length and slope, and an elevation profile is drawn.
