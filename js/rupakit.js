@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const BASE = 'models/rupa/';
+const BASE = 'models/rupa/', MODEL_V = 2; // bump when the GLB files are replaced, so browsers fetch the new ones
 // rice stage kinds of the scene (RICE_SPEC) → Rupa rice model
 export const RUPA_RICE = { germ: 'rice_germ', leaf: 'rice_leaf', tiller: 'rice_tiller', elong: 'rice_elong', boot: 'rice_boot', flower: 'rice_flower', milk: 'rice_milk', mature: 'rice_mature', stubble: 'rice_stubble',
   seedling: 'rice_tiller', vegetative: 'rice_elong', ripe: 'rice_mature' };
@@ -44,7 +44,7 @@ transformed.z += (sin(uWind * 1.1 + wph * 1.3) * 0.018 + cos(uWind * 2.9 + wph) 
 }
 async function build(name, wind) {
   loader = loader || new GLTFLoader();
-  const g = await loader.loadAsync(BASE + name + '.glb'), sc = g.scene; sc.updateMatrixWorld(true);
+  const g = await loader.loadAsync(BASE + name + '.glb?v=' + MODEL_V), sc = g.scene; sc.updateMatrixWorld(true);
   const isRice = name.startsWith('rice'), crop = /^(cassava|bokchoy)/.test(name), amp = isRice ? 1 : name.startsWith('cassava') ? 0.5 : name.startsWith('bokchoy') ? 0.25 : 0.35, byMat = new Map();
   sc.traverse(o => {
     if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
