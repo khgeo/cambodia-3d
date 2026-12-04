@@ -5,32 +5,32 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as G from './geo.js?v=123';
-import { makeRoadMaterial, makeBuildingMaterial, makeTerrainMaterial, makeWaterMaterial } from './shaders.js?v=123';
-import { noiseTexture, waterNormals, detailTextures, balanceGains, enhanceCanvas, classify, wb } from './textures.js?v=123';
-import { buildTrees, GrassField, WIND, instTrees } from './vegetation.js?v=123';
-import { classify as khClassify, details as khDetails, powerLines, watBuilding, watWalls, watRoles } from './khmerbuild.js?v=123';
-import { RoadNet, Driver, Walker } from './modes.js?v=123';
-import { vehicleKit } from './vehicles.js?v=123';
-import { loadCarPack } from './carpack.js?v=123';
-import { landmarksIn, clearFootprints, placeLandmarks } from './landmarks.js?v=123';
-import { human, cow, animMaterial, SHIRTS } from './people.js?v=123';
-import { loadUnderground, sampleLine, wallMesh } from './section.js?v=123';
-import { LayerStack } from './layers.js?v=123';
-import { Survey } from './survey.js?v=123';
-import { Editor, orchardPoints } from './editor.js?v=123';
-import { Atmos } from './atmos.js?v=123';
-import { NightLights } from './lights.js?v=123';
-import { loadIO, detailedLandCover, lcCanvas, LC } from './landcover.js?v=123';
-import { Tactical, loadCatalog } from './tactical.js?v=123';
-import { LcTrainer } from './lctrain.js?v=123';
-import { Radar } from './radar.js?v=123';
-import { Globe } from './globe.js?v=123';
-import { SEASON } from './vegetation.js?v=123';
-import { fillClouds, S2_CREDIT } from './clouds.js?v=123';
-import { makeCloudDome } from './skyclouds.js?v=123';
-import { EarthContext } from './earthctx.js?v=123';
-import { ResultLayers } from './results.js?v=123';
+import * as G from './geo.js?v=124';
+import { makeRoadMaterial, makeBuildingMaterial, makeTerrainMaterial, makeWaterMaterial, waterStyleUniforms } from './shaders.js?v=124';
+import { noiseTexture, waterNormals, detailTextures, balanceGains, enhanceCanvas, classify, wb } from './textures.js?v=124';
+import { buildTrees, GrassField, WIND, instTrees } from './vegetation.js?v=124';
+import { classify as khClassify, details as khDetails, powerLines, watBuilding, watWalls, watRoles } from './khmerbuild.js?v=124';
+import { RoadNet, Driver, Walker } from './modes.js?v=124';
+import { vehicleKit } from './vehicles.js?v=124';
+import { loadCarPack } from './carpack.js?v=124';
+import { landmarksIn, clearFootprints, placeLandmarks } from './landmarks.js?v=124';
+import { human, cow, animMaterial, SHIRTS } from './people.js?v=124';
+import { loadUnderground, sampleLine, wallMesh } from './section.js?v=124';
+import { LayerStack } from './layers.js?v=124';
+import { Survey } from './survey.js?v=124';
+import { Editor, orchardPoints } from './editor.js?v=124';
+import { Atmos } from './atmos.js?v=124';
+import { NightLights } from './lights.js?v=124';
+import { loadIO, detailedLandCover, lcCanvas, LC } from './landcover.js?v=124';
+import { Tactical, loadCatalog } from './tactical.js?v=124';
+import { LcTrainer } from './lctrain.js?v=124';
+import { Radar } from './radar.js?v=124';
+import { Globe } from './globe.js?v=124';
+import { SEASON } from './vegetation.js?v=124';
+import { fillClouds, S2_CREDIT } from './clouds.js?v=124';
+import { makeCloudDome } from './skyclouds.js?v=124';
+import { EarthContext } from './earthctx.js?v=124';
+import { ResultLayers } from './results.js?v=124';
 
 const IMAGERY = {
   esri: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, max: 19, credit: 'Imagery © Esri, Maxar, Earthstar Geographics' },
@@ -401,7 +401,11 @@ export class World {
       uGrass: { value: this.detail.grass }, uRice: { value: this.detail.rice }, uSoil: { value: this.detail.soil }, uGravel: { value: this.detail.gravel }, uDetailOn: { value: 1 }, uSeason: { value: new THREE.Vector4(0, 0, 0, 0) },
     };
     this.terrainMat = makeTerrainMaterial(this.texSat, this.terrainU);
-    this.waterU = { uHgt: { value: null }, uGrid: { value: new THREE.Vector4() }, uImg: this.uniforms.uImg, uImgA: this.uniforms.uImgA, uTime: this.uTime, ...this.reflU };
+    let WS = {}; try { WS = JSON.parse(localStorage.getItem('c3d.water') || '{}') } catch (e) { }
+    this.waterSet = { sea: 'turquoise', inland: 'muddy', wind: 3, len: 15, dir: 40, caustics: !this.mobile, ...WS };
+    const st = waterStyleUniforms(this.waterSet.sea, this.waterSet.inland), U = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
+    this.waterU = { uHgt: { value: null }, uGrid: { value: new THREE.Vector4() }, uImg: this.uniforms.uImg, uImgA: this.uniforms.uImgA, uTime: this.uTime, ...this.reflU,
+      uSunDir: { value: this.sunDir }, uWind: { value: this.waterSet.wind }, uWaveLen: { value: this.waterSet.len }, uWindDir: { value: THREE.MathUtils.degToRad(this.waterSet.dir) }, uCaustics: { value: this.waterSet.caustics ? 1 : 0 }, ...U(st) };
     this.waterMat = makeWaterMaterial(this.waterNormal, this.waterU);
     return D;
   }
@@ -660,18 +664,18 @@ export class World {
         for (const t of tris) for (const k of t) { const p = all[k]; pos.push(p.x, level, p.y); uv.push(p.x / 25, p.y / 25); }
         if (!pos.length) continue;
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-        g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); wGeos.push(g);
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aSea', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(level < this.seaY + 0.3 && Math.abs(rings[0].reduce((A, p, i, r) => { const q = r[(i + 1) % r.length]; return A + p[0] * q[1] - q[0] * p[1] }, 0)) / 2 > 1.5e6 ? 1 : 0), 1)); wGeos.push(g);
       } catch (e) { }
     }
     for (const { pts, width } of waterLines) {
       const B = { pos: [], idx: [] }; ribbon(pts, width / 2 + 0.4, null, B);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setIndex(B.idx);
       g.setAttribute('uv', new THREE.Float32BufferAttribute(B.pos.flatMap((v, i) => i % 3 === 1 ? [] : [v / 25]), 2));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(B.pos.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); wGeos.push(g.toNonIndexed());
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(B.pos.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aSea', new THREE.Float32BufferAttribute(new Float32Array(B.pos.length / 3), 1)); wGeos.push(g.toNonIndexed());
     }
     if (hmin < 1.5) {
       const g = new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2); g.translate(0, this.seaY + 0.1, 0);
-      const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / 25, uv.getY(i) * H / 25); wGeos.push(g.toNonIndexed());
+      const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / 25, uv.getY(i) * H / 25); g.setAttribute('aSea', new THREE.Float32BufferAttribute(new Float32Array(uv.count).fill(1), 1)); wGeos.push(g.toNonIndexed());
     }
     this.waterMesh = null;
     if (wGeos.length) { const m = new THREE.Mesh(mergeGeometries(wGeos), this.waterMat); m.receiveShadow = true; this.root.add(m); this.waterMesh = m; }
@@ -1132,6 +1136,13 @@ export class World {
     this.terrainMat.map = tex; this.terrainMat.needsUpdate = true; this.uniforms.uImg.value = tex;
   }
 
+  // water look: sea / inland colour style, wind speed (m/s), peak wavelength (m), wind direction (deg), caustics
+  setWater(o) {
+    Object.assign(this.waterSet, o); const W = this.waterSet, U = this.waterU;
+    U.uWind.value = W.wind; U.uWaveLen.value = W.len; U.uWindDir.value = THREE.MathUtils.degToRad(W.dir); U.uCaustics.value = W.caustics ? 1 : 0;
+    const st = waterStyleUniforms(W.sea, W.inland); for (const [k, v] of Object.entries(st)) U[k].value = v;
+    try { localStorage.setItem('c3d.water', JSON.stringify(W)) } catch (e) { }
+  }
   setVisible(kind, on) {
     if (this.layers && ['trees', 'buildings', 'traffic'].includes(kind)) { this.layers.setOn(kind, on); this.onLayerToggle && this.onLayerToggle(kind, on); }
     if (kind === 'detail') this._grassUserOff = !on;
@@ -1246,7 +1257,7 @@ export class World {
   }
   // flooded paddies at planting (needs Field Boundaries), straw stacks by the houses after the harvest
   async farmUpdate(fields) {
-    const RF = this._rf || (this._rf = await import('./ricefield.js?v=123')); if (fields !== undefined) { this._farmFields = fields; RF.buildFieldMask(this, fields); if (this.grass) this.grass.center.set(1e9, 0, 1e9); }
+    const RF = this._rf || (this._rf = await import('./ricefield.js?v=124')); if (fields !== undefined) { this._farmFields = fields; RF.buildFieldMask(this, fields); if (this.grass) this.grass.center.set(1e9, 0, 1e9); }
     for (const k of ['paddyMesh', 'hayMesh']) if (this[k]) { this.root.remove(this[k]); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; }
     const F = this._farmFields || this.fields; if (this.seasonKey === 'planting' && F && F.length) { this.paddyMesh = RF.paddyWater(this, F.filter(f => !RF.NO_RICE[f.land_use])); if (this.paddyMesh) this.root.add(this.paddyMesh); }
     this.orchardUpdate(F);
@@ -1485,7 +1496,7 @@ export class World {
   }
   // cinematic look (glow, colour grade, optional ambient occlusion), loaded on first use
   async setLook(on, ao) {
-    if ((on || ao) && !this.look) { const { Look } = await import('./look.js?v=123'); this.look = new Look(this); const s = this.renderer.getSize(new THREE.Vector2()); this.look.setSize(s.x, s.y); }
+    if ((on || ao) && !this.look) { const { Look } = await import('./look.js?v=124'); this.look = new Look(this); const s = this.renderer.getSize(new THREE.Vector2()); this.look.setSize(s.x, s.y); }
     if (!this.look) return; this.look.on = on; if (ao != null) await this.look.setAO(on && ao);
   }
 }

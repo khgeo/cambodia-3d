@@ -46,6 +46,7 @@ When walking or driving with a mouse or trackpad, the view follows the cursor wi
 - **Forest floor (near the viewer, inside canopy):** ferns, shrubs, small fan palms, saplings, bamboo patches, rocks and fallen logs, on leaf-litter ground.
 
 ## Water, vehicles and people
+- **Water look** (Environment → Water): wind waves that catch the sun (a glittering sun path) and distort the reflection, clear water fading from the bottom colour to the water's own colour with depth, moving sunlight patterns (caustics) on shallow bottoms, foam along the shore and whitecaps in strong wind. The sea and the rivers / lakes / ponds each have a style: sea Clear turquoise, Green coast, Deep blue or As in the image; inland Muddy (Mekong), Brown (Tonle Sap), Clear green or As in the image. Wind speed (0–15 m/s), wave length (2–60 m) and wind direction set the waves. Caustics are off by default on phones. Settings are remembered.
 - **Water reflections:** the nearest water body mirrors the trees, buildings and sky, rippled by the waves and stronger at low viewing angles. You can turn it off with the **Water reflections** switch.
 - **Vehicles:** cars, pickups, motorbikes (some with a passenger), Cambodian remorks, trucks and buses. Their bodies are built from side profiles with wheels, rims, lights and glass.
 - **People and cattle:** pedestrians walk along village roads, farmers in conical hats work in the rice fields, and small herds of cows graze near villages.

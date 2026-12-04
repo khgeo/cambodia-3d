@@ -183,39 +183,112 @@ diffuseColor.rgb *= col;`);
   return m;
 }
 
-/* ---------- water: opaque, colour by depth over the carved terrain, shoreline foam ---------- */
+/* ---------- water: wind waves, clear-to-deep colour, caustics, foam ----------
+   Opaque (cheap): the colour is what you would see through the water. The bed (satellite image or sand) is lit by
+   moving caustics and fades with the light's path through the water (Beer-Lambert, per colour), into the water's own
+   colour. Waves: a sum of directional waves around the wind (lengths from the peak wavelength, height from wind speed),
+   plus two scrolling ripple maps; their normal drives the sun glint and the rippled planar reflection.
+   Sea (aSea = 1) and rivers / lakes / ponds each have their own colour style. */
+export const WATER_STYLES = {
+  sea: {
+    turquoise: { absorb: [0.6, 0.12, 0.085], body: [0.006, 0.075, 0.13], sand: 0.75, clarity: 1.0, img: 0.25 },
+    green: { absorb: [0.55, 0.16, 0.2], body: [0.02, 0.12, 0.1], sand: 0.45, clarity: 0.6, img: 0.35 },
+    deep: { absorb: [0.6, 0.2, 0.12], body: [0.008, 0.05, 0.11], sand: 0.3, clarity: 0.45, img: 0.2 },
+    image: { absorb: [0.9, 0.7, 0.6], body: [0.03, 0.06, 0.07], sand: 0.0, clarity: 0.5, img: 1.0 }
+  },
+  inland: {
+    muddy: { absorb: [1.1, 1.3, 1.7], body: [0.2, 0.15, 0.085], sand: 0.0, clarity: 0.25, img: 0.4 },
+    tonlesap: { absorb: [1.0, 1.05, 1.35], body: [0.17, 0.15, 0.09], sand: 0.0, clarity: 0.3, img: 0.45 },
+    clear: { absorb: [0.5, 0.14, 0.12], body: [0.02, 0.09, 0.08], sand: 0.35, clarity: 0.8, img: 0.5 },
+    image: { absorb: [0.9, 0.7, 0.6], body: [0.03, 0.06, 0.07], sand: 0.0, clarity: 0.5, img: 1.0 }
+  }
+};
+export function waterStyleUniforms(seaKey, inKey) {
+  const a = WATER_STYLES.sea[seaKey] || WATER_STYLES.sea.turquoise, b = WATER_STYLES.inland[inKey] || WATER_STYLES.inland.muddy, v = x => new THREE.Vector3(...x);
+  return { uSeaAbs: v(a.absorb), uSeaBody: v(a.body), uSeaP: new THREE.Vector3(a.sand, a.clarity, a.img), uInAbs: v(b.absorb), uInBody: v(b.body), uInP: new THREE.Vector3(b.sand, b.clarity, b.img) };
+}
 export function makeWaterMaterial(normalMap, u) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0.0, normalMap, normalScale: new THREE.Vector2(0.3, 0.3), side: THREE.DoubleSide, envMapIntensity: 0.2 });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, normalMap, normalScale: new THREE.Vector2(0.3, 0.3), side: THREE.DoubleSide, envMapIntensity: 0.35 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWW;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvWW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWW; varying float vSea; attribute float aSea;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWW = (modelMatrix * vec4(transformed, 1.0)).xyz; vSea = aSea;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec3 vWW; uniform sampler2D uHgt, uImg, uRefl; uniform vec4 uGrid, uImgA; uniform float uTime, uReflOn; uniform mat4 uTexMat;`)
+varying vec3 vWW; varying float vSea; uniform sampler2D uHgt, uImg, uRefl; uniform vec4 uGrid, uImgA; uniform float uTime, uReflOn, uWind, uWaveLen, uWindDir, uCaustics;
+uniform mat4 uTexMat; uniform vec3 uSunDir, uSeaAbs, uSeaBody, uSeaP, uInAbs, uInBody, uInP;
+float wH = 0.0, wAmp = 1e-4; vec3 wN = vec3(0.0, 1.0, 0.0);
+void waterWaves(vec2 p, float lod) {        // sum of directional waves; returns height (wH) and normal (wN)
+  float dx = 0.0, dz = 0.0, h = 0.0, amp = 0.0, L = uWaveLen, steep = clamp(0.05 + 0.022 * uWind, 0.05, 0.3);
+  for (int i = 0; i < 9; i++) {
+    float fi = float(i), a = uWindDir + (fract(sin(fi * 12.9898) * 43758.5453) - 0.5) * 1.8 * (0.35 + fi * 0.08);
+    vec2 d = vec2(cos(a), sin(a)); float k = 6.28318 / L, c = sqrt(9.81 / k), A = steep / k / 9.0 * (1.0 + 0.5 * step(fi, 1.5));
+    A *= 1.0 - smoothstep(1.0, 3.0, lod / L);  // fade waves shorter than a few pixels (no shimmer far away)
+    float ph = k * dot(d, p) - c * k * uTime * 0.6 + fi * 1.7, s = sin(ph), co = cos(ph);
+    h += A * s; amp += A; dx += A * k * d.x * co; dz += A * k * d.y * co; L *= 0.72;
+  }
+  wH = h; wAmp = max(amp, 1e-4); wN = normalize(vec3(-dx, 1.0, -dz));
+}
+vec2 cHash(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+float cWeb(vec2 p, float t) {                 // cellular F2 - F1 with drifting cells: thin bright web lines
+  vec2 g = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)), h = cHash(g + o);
+    vec2 c = o + 0.5 + 0.38 * sin(t * (0.6 + h) + 6.2831 * h) - f; float d = dot(c, c);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+  return 1.0 - smoothstep(0.0, 0.32, sqrt(d2) - sqrt(d1));
+}
+float causticsAt(vec2 p, float t) {           // two webs at different scales, rotated, combined: soft natural caustics
+  vec2 q = p * 0.42 + vec2(sin(p.y * 0.19 + t * 0.3), cos(p.x * 0.17 - t * 0.25)) * 0.6;
+  float a = cWeb(q, t), b = cWeb(mat2(0.8, -0.6, 0.6, 0.8) * q * 1.37 + 7.3, t * 1.13);
+  return pow(a * 0.55 + b * 0.45, 1.6) * 1.4;
+}`)
       .replace('#include <map_fragment>', `
 vec2 suv = vec2((vWW.x - uGrid.x) / uGrid.z, (vWW.z - uGrid.y) / uGrid.w);
-float depth = vWW.y - texture2D(uHgt, suv).r;
+float depth = max(0.0, vWW.y - texture2D(uHgt, suv).r);
+vec3 vdir = normalize(cameraPosition - vWW);
+float lod = length(fwidth(vWW.xz)) * 2.0;
+waterWaves(vWW.xz, lod);
+// ripples on top of the waves (two scales, opposite drift), stronger with wind
+vec3 r1 = texture2D(normalMap, vNormalMapUv * 1.0).xyz * 2.0 - 1.0, r2 = texture2D(normalMap, vNormalMapUv * 0.37 + vec2(0.31, 0.17) - uTime * vec2(0.006, -0.004)).xyz * 2.0 - 1.0;
+float rk = (0.12 + 0.05 * uWind) * (1.0 - smoothstep(0.5, 3.0, lod));
+vec3 nW = normalize(wN + vec3(r1.x + r2.x, 0.0, r1.y + r2.y) * rk);
+nW = normalize(mix(nW, vec3(0.0, 1.0, 0.0), smoothstep(0.6, 0.0, depth) * 0.6));  // calm in the shallows at the shore
+vec3 ABS = mix(uInAbs, uSeaAbs, vSea), BODY = mix(uInBody, uSeaBody, vSea), PP = mix(uInP, uSeaP, vSea);
+// what lies below: the image (as the bed / water colour of the photo) mixed with pale sand, lit by caustics
 vec3 img = texture2D(uImg, vec2(uImgA.x * vWW.x + uImgA.y, uImgA.z * vWW.z + uImgA.w)).rgb;
-vec3 deep = mix(img * 0.55, vec3(0.025, 0.06, 0.07), 0.55);
-vec3 col = mix(img * 0.92, deep, smoothstep(0.05, 2.2, depth));
+vec2 refr = nW.xz * min(depth, 3.0) * 0.12;   // refraction wobble of the bed
+vec3 bed = mix(img, vec3(0.72, 0.66, 0.5), PP.x);
+float sunUp = clamp(uSunDir.y, 0.0, 1.0);
+if (uCaustics > 0.5) bed *= 1.0 + causticsAt(vWW.xz + refr * 6.0, uTime) * 0.9 * PP.y * sunUp * exp(-depth * 0.22) * smoothstep(0.02, 0.5, depth);
+float path = depth * (1.0 + 1.0 / max(vdir.y, 0.12)) / max(PP.y, 0.05) * 0.6;
+vec3 T = exp(-ABS * path);
+vec3 col = bed * T + BODY * (1.0 - T);
+col = mix(col, img * 0.9, (1.0 - PP.z) * 0.0 + PP.z * 0.25 * (1.0 - T.g));   // keep a hint of the photo's own water tone
+// light through the wave crests (subsurface glow) toward the sun
+float sss = pow(clamp(dot(vdir, -vec3(uSunDir.x, 0.0, uSunDir.z)) * 0.5 + 0.5, 0.0, 1.0), 3.0) * clamp(wH / wAmp, 0.0, 1.0);
+col += BODY * vec3(0.6, 1.6, 1.4) * sss * (0.4 + 0.6 * sunUp) * vSea;
+// foam: along the shore, and whitecaps on crests when the wind is strong
+vec2 fp = vNormalMapUv * 3.1 + vec2(uTime * 0.02, 0.0);
+float fn = texture2D(normalMap, fp).x * texture2D(normalMap, fp * 0.43 + 0.5).y * 1.6;
+float shore = (1.0 - smoothstep(0.0, 0.18 + 0.03 * uWind, depth)) * (0.55 + 0.45 * sin(uTime * 1.4 - depth * 25.0 + vWW.x * 0.3));
+float caps = smoothstep(0.55, 0.95, wH / wAmp) * smoothstep(4.0, 11.0, uWind);
+float foam = clamp((shore + caps) * smoothstep(0.35, 0.7, fn), 0.0, 1.0);
 float reflK = 0.0; vec3 reflAdd = vec3(0.0);
-if (uReflOn > 0.5) { // planar reflection, rippled by the normal map, Fresnel-weighted
+float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(vdir, nW), 0.0, 1.0), 5.0);
+if (uReflOn > 0.5) { // planar reflection, distorted by the waves, Fresnel-weighted
   vec4 rc = uTexMat * vec4(vWW, 1.0);
-  vec2 rip = (texture2D(normalMap, vNormalMapUv).xy - 0.5) * 0.05;
-  vec3 refl = texture2D(uRefl, rc.xy / rc.w + rip).rgb;
-  vec3 vdir = normalize(cameraPosition - vWW);
-  float fres = 0.1 + 0.9 * pow(1.0 - clamp(vdir.y, 0.0, 1.0), 4.0);
-  reflK = clamp(fres * 0.85 + 0.3, 0.0, 0.92) * smoothstep(0.04, 0.35, depth);
-  reflAdd = refl * reflK;          // added as emitted light so the lighting/env specular doesn't wash it out
+  vec3 refl = texture2D(uRefl, rc.xy / rc.w + nW.xz * 0.06).rgb;
+  reflK = clamp(fres * 0.95, 0.0, 0.92) * smoothstep(0.02, 0.25, depth);
+  reflAdd = refl * reflK;
 }
-float foam = (1.0 - smoothstep(0.0, 0.18, depth)) * (0.6 + 0.4 * sin(uTime * 1.7 + vWW.x * 0.9 + vWW.z * 0.7));
-col += vec3(0.22) * foam;
+col = mix(col, vec3(0.92), foam);
 diffuseColor.rgb = col * (1.0 - reflK);`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.04 + 0.012 * uWind, 0.9, foam);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += reflAdd;');
   };
-  m.customProgramCacheKey = () => 'water-v4';
+  m.customProgramCacheKey = () => 'water-v5';
   return m;
 }
 

@@ -1,13 +1,13 @@
 // Trees (leafy species, sugar & coconut palms, bushes) placed from imagery canopy, and a near-camera
 // field of grass, rice and forest understory that follows the viewer.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js?v=123';
-import { mulberry32 } from './geo.js?v=123';
-import { makeGrassMaterial } from './shaders.js?v=123';
-import { foliageTextures, sugarPalmGeo, leafyTree, understoryKit } from './foliage.js?v=123';
-import { FARM, riceHill, sennaGeo, bananaGeo, lilyGeo } from './ricefield.js?v=123';
-import { RUPA_RICE, RUPA_TREES, RUPA_CROPS, rupaReady, rupaInstances, loadRupa, rupaFailed } from './rupakit.js?v=123';
-import { NO_RICE } from './ricefield.js?v=123';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js?v=124';
+import { mulberry32 } from './geo.js?v=124';
+import { makeGrassMaterial } from './shaders.js?v=124';
+import { foliageTextures, sugarPalmGeo, leafyTree, understoryKit } from './foliage.js?v=124';
+import { FARM, riceHill, sennaGeo, bananaGeo, lilyGeo } from './ricefield.js?v=124';
+import { RUPA_RICE, RUPA_TREES, RUPA_CROPS, rupaReady, rupaInstances, loadRupa, rupaFailed } from './rupakit.js?v=124';
+import { NO_RICE } from './ricefield.js?v=124';
 
 let TEX = null;
 const texs = () => TEX || (TEX = foliageTextures());
