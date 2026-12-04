@@ -2,7 +2,7 @@
 // no video leaves the computer). Knees going up and down give the cadence; turning the head looks left or right,
 // and holding the turn for a moment takes that way at the next junction. If the knees are hidden, movement in the
 // lower half of the picture gives a rough pedalling effort instead.
-import { t } from './i18n.js?v=128';
+import { t } from './i18n.js?v=129';
 
 const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';

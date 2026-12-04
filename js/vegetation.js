@@ -1,14 +1,15 @@
 // Trees (leafy species, sugar & coconut palms, bushes) placed from imagery canopy, and a near-camera
 // field of grass, rice and forest understory that follows the viewer.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js?v=128';
-import { mulberry32 } from './geo.js?v=128';
-import { makeGrassMaterial } from './shaders.js?v=128';
-import { grassKit } from './grasskit.js?v=128';
-import { foliageTextures, sugarPalmGeo, leafyTree, understoryKit } from './foliage.js?v=128';
-import { FARM, riceHill, sennaGeo, bananaGeo, lilyGeo } from './ricefield.js?v=128';
-import { RUPA_RICE, RUPA_TREES, RUPA_CROPS, rupaReady, rupaInstances, loadRupa, rupaFailed } from './rupakit.js?v=128';
-import { NO_RICE } from './ricefield.js?v=128';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js?v=129';
+import { mulberry32 } from './geo.js?v=129';
+import { makeGrassMaterial } from './shaders.js?v=129';
+import { grassKit } from './grasskit.js?v=129';
+import { snagGeo, brokenGeo, fallenGeo, twigsGeo, dryTuftGeo, reedGeo } from './landkit.js?v=129';
+import { foliageTextures, sugarPalmGeo, leafyTree, understoryKit } from './foliage.js?v=129';
+import { FARM, riceHill, sennaGeo, bananaGeo, lilyGeo } from './ricefield.js?v=129';
+import { RUPA_RICE, RUPA_TREES, RUPA_CROPS, rupaReady, rupaInstances, loadRupa, rupaFailed } from './rupakit.js?v=129';
+import { NO_RICE } from './ricefield.js?v=129';
 
 let TEX = null;
 const texs = () => TEX || (TEX = foliageTextures());
@@ -181,6 +182,11 @@ export class GrassField {
     const vm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
     const ex = (geo, N) => ({ parts: [mk(geo, vm, N)], cap: N }); this.extra = { senna: ex(sennaGeo(), Math.ceil(260 * sc)), banana: ex(bananaGeo(), Math.ceil(160 * sc)), lily: ex(lilyGeo(), Math.ceil(220 * sc)) };
     for (const k in this.extra) this.extra[k].parts[0].castShadow = k !== 'lily';
+    // landscape: dead snags, broken and fallen trees in forests; twigs, reeds and dry grass along the water; dry tufts in open land
+    const wm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+    this.land = { snag: ex(snagGeo(7), Math.ceil(60 * sc)), snag2: ex(snagGeo(19), Math.ceil(60 * sc)), broken: ex(brokenGeo(5), Math.ceil(80 * sc)), fallen: ex(fallenGeo(9), Math.ceil(60 * sc)), twigs: ex(twigsGeo(4), Math.ceil(500 * sc)),
+      dry: { parts: [mk(dryTuftGeo(mobile), mat, Math.ceil(1400 * sc))], cap: Math.ceil(1400 * sc) }, reed: { parts: [mk(reedGeo(mobile), mat, Math.ceil(900 * sc))], cap: Math.ceil(900 * sc) } };
+    for (const k of ['snag', 'snag2', 'broken', 'fallen', 'twigs']) { const m = this.land[k].parts[0]; m.material = wm; m.castShadow = k !== 'twigs'; }
     this.nearParts = this.group.children.slice();
     // far grass: bigger, simpler clumps from the edge of the near grass out to ~140 m, so fields and verges look full from the air too
     this.NF = mobile ? 7000 : 24000; this.RF = mobile ? 85 : 140;
@@ -224,7 +230,7 @@ export class GrassField {
       if (mask[Math.min(mh - 1, ((rz - Z0) / MR) | 0) * mw + Math.min(mw - 1, ((rx - X0) / MR) | 0)]) continue;
       const ci = Math.min(gw - 1, ((rx - X0) / C) | 0), cj = Math.min(gh - 1, ((rz - Z0) / C) | 0), k = cls[cj * gw + ci];
       if (FM ? FM.at(rx, rz) : (k === 3 && splatRice[cj * gw + ci] > 0)) continue; // rice fields: the ground texture shows the rice from afar
-      const hs = hash(i, j), dens = k === 3 ? 0.7 : k === 2 ? 0.3 : k === 4 ? 0.06 : k === 5 ? 0.08 : 0.18; if (hs > dens) continue;
+      const hs = hash(i, j), dens = k === 1 ? 0 : k === 3 ? 0.7 : k === 2 ? 0.3 : k === 4 ? 0.06 : k === 5 ? 0.08 : 0.18; if (hs > dens) continue;
       const fin = Math.min(1, (r - R0) / 8), fout = Math.min(1, (RF - r) / (RF * 0.35)); // fade in after the near grass, shrink away at the far edge
       d.position.set(rx, hAt(rx, rz) - 0.03, rz); d.rotation.set(0, hs * 40, 0); d.scale.setScalar((1.1 + hash(i + 3, j) * 0.9) * fin * fout * 1.6); d.updateMatrix(); this.far.setMatrixAt(n, d.matrix);
       const [cr, cg, cb] = pxAt(rx, rz); col.setRGB(cr / 255, cg / 255, cb / 255, THREE.SRGBColorSpace).multiplyScalar(2.0).lerp(GRASS, 0.3); this.far.setColorAt(n, col); n++;
@@ -277,7 +283,7 @@ export class GrassField {
       const ci = Math.min(gw - 1, ((rx - X0) / C) | 0), cj = ((rz - Z0) / C) | 0, k = cls[cj * gw + ci], hs = hash(i, j), fade = 1 - Math.sqrt(dd) / R;
       if (FM ? FM.at(rx, rz) : (k === 3 && splatRice[cj * gw + ci] > 0)) continue; // rice is placed above
       {
-        const verge = masked(rx + 1.6, rz) || masked(rx - 1.6, rz) || masked(rx, rz + 1.6) || masked(rx, rz - 1.6), dens = verge ? 1 : k === 3 ? 0.95 : k === 2 ? 0.45 : k === 4 ? 0.15 : k === 5 ? 0.12 : 0.3;
+        const verge = masked(rx + 1.6, rz) || masked(rx - 1.6, rz) || masked(rx, rz + 1.6) || masked(rx, rz - 1.6), dens = k === 1 ? 0 : verge ? 1 : k === 3 ? 0.95 : k === 2 ? 0.45 : k === 4 ? 0.15 : k === 5 ? 0.12 : 0.3;
         if (hs > dens || ng >= this.N) continue;
         const x = rx + (hash(i + 7, j) - .5) * sp, z = rz + (hash(i, j + 7) - .5) * sp;
         // which clump: tall tufts on verges and in patches, low creeping grass in open short turf, meadow clumps elsewhere; a few wildflowers in grassland
@@ -301,6 +307,9 @@ export class GrassField {
       for (const m of u.parts) { m.setMatrixAt(cnt[k], d.matrix); if (m.material.map) m.setColorAt(cnt[k], col); }
       cnt[k]++;
     };
+    const lc = {}; for (const k in this.land) lc[k] = 0;
+    const putL = (k, x, z, s, rot, y) => { const e = this.land[k]; if (lc[k] >= e.cap) return; d.position.set(x, y ?? hAt(x, z) - 0.06, z); d.rotation.set(0, rot, 0); d.scale.setScalar(s); d.updateMatrix();
+      for (const m of e.parts) { m.setMatrixAt(lc[k], d.matrix); if (m.instanceColor || k === 'dry' || k === 'reed') m.setColorAt(lc[k], col.setScalar(0.88 + hash(x, z) * 0.24)); } lc[k]++; };
     const R2 = Math.min(40, R * 0.85), sp2 = 1.5;
     for (let j = Math.floor((target.z - R2) / sp2); j <= Math.ceil((target.z + R2) / sp2); j++) for (let i = Math.floor((target.x - R2) / sp2); i <= Math.ceil((target.x + R2) / sp2); i++) {
       const hs = hash(i * 3.1, j * 1.7), x = i * sp2 + (hash(i, j * 5) - .5) * sp2, z = j * sp2 + (hash(i * 5, j) - .5) * sp2;
@@ -315,7 +324,11 @@ export class GrassField {
         else if (hs < 0.66) put('sapling', x, z, 0.8 + hs * 0.6, rot);
         else if (hs < 0.675) put('rock', x, z, 0.5 + hs * 1.5, rot);
         else if (hs < 0.68) put('log', x, z, 0.7 + hs * 0.6, rot);
+        else if (hs < 0.688) putL(hs < 0.684 ? 'snag' : 'snag2', x, z, 0.8 + hash(i, j + 1) * 0.5, rot);
+        else if (hs < 0.693) putL('broken', x, z, 0.8 + hash(i + 1, j) * 0.5, rot);
+        else if (hs < 0.698) putL('fallen', x, z, 0.8 + hash(i + 2, j) * 0.4, rot);
       } else if ((k === 3 || k === 4) && hs < 0.012) put('shrub', x, z, 0.8 + hs * 20, rot);
+      else if ((k === 4 && hs < 0.06) || (k === 3 && hs > 0.97)) putL('dry', x, z, 0.7 + hash(i + 3, j) * 0.8, rot);
     }
     // wayside plants
     { const ec = { senna: 0, banana: 0, lily: 0 }, sp3 = 2.2, R3 = Math.min(45, R), wAt = this.ctx.waterAt;
@@ -325,11 +338,23 @@ export class GrassField {
         const k = cellK(x, z), rot = hs * 40;
         if (k === 1 && wAt && hs < 0.3) { const lv = wAt(x, z); if (lv != null) putE('lily', x, lv + 0.02, z, 0.7 + hs * 2, rot); continue; }
         if (masked(x, z) || (FM && FM.at(x, z))) continue;
+        if (k !== 1) { // shore band: land within ~3 m of water (image water class or a mapped water body)
+          const near = (dx, dz) => cellK(x + dx, z + dz) === 1 || (wAt && wAt(x + dx, z + dz) != null);
+          const dirs = [[3, 0], [-3, 0], [0, 3], [0, -3]].filter(([dx, dz]) => near(dx, dz));
+          if (dirs.length) { const [dx, dz] = dirs[0], toW = Math.atan2(dx, dz), s2 = hash(i + 9, j + 4);
+            if (hs < 0.3) put('shrub', x, z, 0.9 + s2 * 1.4, rot);
+            else if (hs < 0.55) putL('dry', x, z, 0.8 + s2 * 0.9, rot);
+            else if (hs < 0.72) putL('twigs', x + dx * 0.4, z + dz * 0.4, 0.8 + s2 * 0.8, rot);
+            else if (hs < 0.86) { const lv = wAt ? wAt(x + dx * 0.5, z + dz * 0.5) : null; putL('reed', x + dx * 0.45, z + dz * 0.45, 0.8 + s2 * 0.6, rot, lv != null ? lv - 0.3 : undefined); }
+            else if (hs < 0.885) putL('fallen', x, z, 0.7 + s2 * 0.4, toW - Math.PI / 2); // trunk falls out over the water
+            else if (hs < 0.9) putL('snag', x, z, 0.7 + s2 * 0.5, rot);
+            continue; } }
         const verge = masked(x + 1.8, z) || masked(x - 1.8, z) || masked(x, z + 1.8) || masked(x, z - 1.8);
         if (verge && hs < 0.05) putE('senna', x, hAt(x, z) - 0.05, z, 0.8 + hs * 6, rot);
         else if (k === 5 && hs < 0.09) putE('banana', x, hAt(x, z) - 0.1, z, 0.8 + hs * 3, rot); }
       for (const k in this.extra) { const m = this.extra[k].parts[0]; m.count = ec[k]; m.instanceMatrix.needsUpdate = true; } }
+    for (const k in this.land) for (const m of this.land[k].parts) { m.count = lc[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     for (const k in this.under) for (const m of this.under[k].parts) { m.count = cnt[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-    for (const m of [this.grass, this.rice]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const m of [this.rice]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
 }
