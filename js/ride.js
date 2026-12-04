@@ -7,7 +7,7 @@
 // Without a bike: ↑/↓ keys or the slider pedal for you. ←/→ choose the turn at the next junction.
 // 📷 Camera pedalling (ridecam.js): the laptop camera reads your knees (cadence) and head (look left/right, turn).
 import * as THREE from 'three';
-import { t } from './i18n.js?v=126';
+import { t } from './i18n.js?v=127';
 
 const FTMS = 0x1826, IBD = 0x2ad2, FCP = 0x2ad9, CPS = 0x1818, CPM = 0x2a63, CSC = 0x1816, CSCM = 0x2a5b, HRS = 0x180d, HRM = 0x2a37;
 const norm = a => ((a + 540) % 360) - 180, WHEEL = 2.105;
@@ -160,7 +160,7 @@ export class Ride {
       <div class="rdHint">${t('Keys: ↑ ↓ pedal (no bike) · ← → turn at the next junction · C view · F full screen · H hide controls · Esc stop')}</div></div>`;
     document.body.appendChild(d); const $ = id => d.querySelector('#' + id);
     $('rdConn').onclick = () => this.connect(); $('rdAll').onclick = () => this.connect(true); $('rdHrB').onclick = () => this.connectHR();
-    $('rdCamP').onclick = async () => { if (this.camT) { this.camT.stop(); return; } const M = await import('./ridecam.js?v=126'); this.camT = new M.RideCam(this); $('rdCamP').classList.add('on');
+    $('rdCamP').onclick = async () => { if (this.camT) { this.camT.stop(); return; } const M = await import('./ridecam.js?v=127'); this.camT = new M.RideCam(this); $('rdCamP').classList.add('on');
       this.camT.onStop = () => { this.camT = null; $('rdCamP').classList.remove('on'); }; if (!(await this.camT.start())) setTimeout(() => this.camT && this.camT.stop(), 6000); }; $('rdVirt').oninput = e => this.virt = +e.target.value;
     $('rdL').onclick = () => this.turn('left'); $('rdR').onclick = () => this.turn('right'); $('rdCam').onclick = () => this.cam = this.cam === 'eye' ? 'chase' : 'eye';
     $('rdPause').onclick = e => { this.paused = !this.paused; e.target.textContent = this.paused ? '▶' : '⏸'; }; $('rdFull').onclick = () => this.fullscreen(); $('rdHide').onclick = () => d.classList.toggle('min'); $('rdX').onclick = () => this.close();
