@@ -1,13 +1,14 @@
 // Trees (leafy species, sugar & coconut palms, bushes) placed from imagery canopy, and a near-camera
 // field of grass, rice and forest understory that follows the viewer.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js?v=127';
-import { mulberry32 } from './geo.js?v=127';
-import { makeGrassMaterial } from './shaders.js?v=127';
-import { foliageTextures, sugarPalmGeo, leafyTree, understoryKit } from './foliage.js?v=127';
-import { FARM, riceHill, sennaGeo, bananaGeo, lilyGeo } from './ricefield.js?v=127';
-import { RUPA_RICE, RUPA_TREES, RUPA_CROPS, rupaReady, rupaInstances, loadRupa, rupaFailed } from './rupakit.js?v=127';
-import { NO_RICE } from './ricefield.js?v=127';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js?v=128';
+import { mulberry32 } from './geo.js?v=128';
+import { makeGrassMaterial } from './shaders.js?v=128';
+import { grassKit } from './grasskit.js?v=128';
+import { foliageTextures, sugarPalmGeo, leafyTree, understoryKit } from './foliage.js?v=128';
+import { FARM, riceHill, sennaGeo, bananaGeo, lilyGeo } from './ricefield.js?v=128';
+import { RUPA_RICE, RUPA_TREES, RUPA_CROPS, rupaReady, rupaInstances, loadRupa, rupaFailed } from './rupakit.js?v=128';
+import { NO_RICE } from './ricefield.js?v=128';
 
 let TEX = null;
 const texs = () => TEX || (TEX = foliageTextures());
@@ -155,10 +156,14 @@ export class GrassField {
     this.ctx = ctx; this.group = new THREE.Group();
     const mat = makeGrassMaterial({ uTime });
     this.N = mobile ? 14000 : 42000;
-    this.grass = new THREE.InstancedMesh(bladeTuft(9, 0.34, 0.022, 0.45, 1, 0x5f7f36, 0xd0e092), mat, this.N);
+    // grass: real curved blades in three clump kinds (tall tufts with seed heads, meadow, low creeping) and wildflowers
+    const GK = grassKit(mobile); this.gk = {};
+    for (const k of ['tall', 'mid', 'low']) this.gk[k] = new THREE.InstancedMesh(GK[k], mat, k === 'mid' ? this.N : Math.ceil(this.N * 0.6));
+    for (const k of ['yellow', 'white']) this.gk[k] = new THREE.InstancedMesh(GK[k], mat, mobile ? 300 : 1200);
+    this.grass = this.gk.mid;
     this.heroR = mobile ? 3.5 : 6; this.heroN = mobile ? 900 : 2600; this.hero = {}; // Rupa 3D rice hills within a few metres of the camera
     this.riceMat = mat; this.riceKind = 'vegetative'; this.rice = new THREE.InstancedMesh(riceHill('vegetative', 3), mat, this.N); // real rice hills (from Terrain to Blender)
-    for (const m of [this.grass, this.rice]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; this.group.add(m); }
+    for (const m of [...Object.values(this.gk), this.rice]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; this.group.add(m); }
     // forest understory pools
     const T = texs(), U = understoryKit(), sc = mobile ? 0.5 : 1;
     const mk = (geo, mat, N) => { const m = new THREE.InstancedMesh(geo, mat, N); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; this.group.add(m); return m; };
@@ -179,7 +184,7 @@ export class GrassField {
     this.nearParts = this.group.children.slice();
     // far grass: bigger, simpler clumps from the edge of the near grass out to ~140 m, so fields and verges look full from the air too
     this.NF = mobile ? 7000 : 24000; this.RF = mobile ? 85 : 140;
-    this.far = new THREE.InstancedMesh(bladeTuft(5, 0.4, 0.05, 0.4, 5, 0x5f7f36, 0xc8d888), mat, this.NF);
+    this.far = new THREE.InstancedMesh(GK.far, mat, this.NF);
     this.far.count = 0; this.far.frustumCulled = false; this.far.receiveShadow = true; this.group.add(this.far);
     this.center = new THREE.Vector3(1e9, 0, 1e9); this.farCenter = new THREE.Vector3(1e9, 0, 1e9);
   }
@@ -238,6 +243,7 @@ export class GrassField {
     const cellK = (x, z) => cls[Math.min(gh - 1, Math.max(0, ((z - Z0) / C) | 0)) * gw + Math.min(gw - 1, Math.max(0, ((x - X0) / C) | 0))];
     const masked = (x, z) => mask[Math.min(mh - 1, ((z - Z0) / MR) | 0) * mw + Math.min(mw - 1, ((x - X0) / MR) | 0)];
     const inside = (x, z) => x > X0 && z > Z0 && x < X0 + W && z < Z0 + H;
+    for (const M of Object.values(this.gk)) M.count = 0;
     let ng = 0, nr = 0; const FM = FARM.mask, kind = SEASON.kind === 'image' ? 'vegetative' : SEASON.kind;
     if (kind !== this.riceKind) { this.riceKind = kind; const g = this.rice.geometry; this.rice.geometry = riceHill(kind, 3); g.dispose(); }
     // rice hills in rows, 25 cm apart, inside the mapped fields (or the rice cells of the land cover); with Srae Monitor each field gets its own growth stage
@@ -274,11 +280,18 @@ export class GrassField {
         const verge = masked(rx + 1.6, rz) || masked(rx - 1.6, rz) || masked(rx, rz + 1.6) || masked(rx, rz - 1.6), dens = verge ? 1 : k === 3 ? 0.95 : k === 2 ? 0.45 : k === 4 ? 0.15 : k === 5 ? 0.12 : 0.3;
         if (hs > dens || ng >= this.N) continue;
         const x = rx + (hash(i + 7, j) - .5) * sp, z = rz + (hash(i, j + 7) - .5) * sp;
-        d.position.set(x, hAt(x, z) - 0.02, z); d.rotation.set(0, hs * 40, 0); d.scale.setScalar((0.7 + hash(i + 3, j) * 0.7) * (0.55 + 0.45 * fade) * (verge ? 1.9 : 1)); d.updateMatrix(); this.grass.setMatrixAt(ng, d.matrix);
-        const [r, g, b] = pxAt(x, z); col.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).multiplyScalar(2.2).lerp(GRASS, 0.3); this.grass.setColorAt(ng, col); ng++;
+        // which clump: tall tufts on verges and in patches, low creeping grass in open short turf, meadow clumps elsewhere; a few wildflowers in grassland
+        const patch = hash(Math.floor(x / 6), Math.floor(z / 6)), h2 = hash(i + 11, j + 5);
+        let gk = verge ? (h2 < 0.6 ? 'tall' : 'mid') : k === 3 && h2 < 0.014 ? 'yellow' : k === 3 && h2 < 0.022 ? 'white' : patch > 0.72 ? 'tall' : patch < 0.3 || k === 4 || k === 5 ? 'low' : 'mid';
+        let M = this.gk[gk]; if (M.count >= M.instanceMatrix.count) { gk = 'mid'; M = this.gk.mid; if (M.count >= M.instanceMatrix.count) continue; }
+        const fl = gk === 'yellow' || gk === 'white';
+        d.position.set(x, hAt(x, z) - 0.02, z); d.rotation.set(0, hs * 40, 0); d.scale.setScalar((0.7 + hash(i + 3, j) * 0.7) * (0.55 + 0.45 * fade) * (verge && !fl ? 1.5 : 1)); d.updateMatrix(); M.setMatrixAt(M.count, d.matrix);
+        if (fl) col.setScalar(0.95 + hash(i, j + 2) * 0.1); else { const [r, g, b] = pxAt(x, z); col.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).multiplyScalar(2.2).lerp(GRASS, 0.35).lerp(WHITE, 0.25); }
+        M.setColorAt(M.count, col); M.count++; ng++;
       }
     }
-    this.grass.count = ng; this.rice.count = nr;
+    for (const M of Object.values(this.gk)) { M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true; }
+    this.rice.count = nr;
     // understory inside tree canopy cells (forest floor), bamboo in patches
     const cnt = {}; for (const k in this.under) cnt[k] = 0;
     const put = (k, x, z, s, rot) => {

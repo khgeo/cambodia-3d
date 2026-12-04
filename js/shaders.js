@@ -304,7 +304,9 @@ vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2])
 float sway = sin(uTime * 1.9 + ip.x * 0.35 + ip.z * 0.27) * 0.6 + sin(uTime * 3.1 + ip.x * 1.3) * 0.25;
 transformed.x += sway * 0.12 * position.y * position.y;
 transformed.z += sway * 0.06 * position.y * position.y;`);
+    // both sides of a blade lit the same (no black backs): undo the double-side normal flip
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
   };
-  m.customProgramCacheKey = () => 'grass-v2';
+  m.customProgramCacheKey = () => 'grass-v3';
   return m;
 }
