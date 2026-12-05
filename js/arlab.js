@@ -4,7 +4,7 @@
 // inside the Earth (pull the layers apart), the Solar System.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { t, lang } from './i18n.js?v=130';
+import { t, lang } from './i18n.js?v=131';
 
 const D2R = Math.PI / 180, TILT = 23.44 * D2R, TL = new THREE.TextureLoader();
 const tex = f => { const x = TL.load('textures/space/' + f); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
@@ -127,7 +127,7 @@ export class ARLab {
     root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => this.load(b.dataset.m));
     // the Milky Way behind the models (not over the camera or in AR); tap a body to inspect it
     this.bgTex = tex('milkyway_pano_2k.jpg'); this.bgTex.mapping = THREE.EquirectangularReflectionMapping; this.scene.background = this.bgTex; this.scene.backgroundIntensity = 0.55;
-    this.ray = new THREE.Raycaster(); this.homeD = 1.25; import('./interior.js?v=130').then(M => { this.interiors = M.INTERIORS; });
+    this.ray = new THREE.Raycaster(); this.homeD = 1.25; import('./interior.js?v=131').then(M => { this.interiors = M.INTERIORS; });
     { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = '#00e5ff'; x.lineWidth = 5; x.setLineDash([14, 8]); x.beginPath(); x.arc(64, 64, 56, 0, 7); x.stroke();
       this.hl3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); this.hl3.visible = false; this.hl3.renderOrder = 9; this.scene.add(this.hl3); }
     { const cv0 = r.domElement; let dn = null; cv0.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY, performance.now()]; });
@@ -225,7 +225,7 @@ export class ARLab {
     const off = this.cam.position.clone().sub(this.ctl.target); this.ctl.target.lerp(tgt, 0.18);
     if (this.fly) { this.fly.t = Math.min(1, this.fly.t + 0.025); const e = this.fly.t * this.fly.t * (3 - 2 * this.fly.t); if (this.fly.dir) off.normalize().lerp(this.fly.dir, 0.08); off.setLength(this.fly.d0 + (this.fly.d1 - this.fly.d0) * e); if (this.fly.t >= 1) { if (this.fly.home) this.ctl.target.set(0, 0, 0); this.fly = null; } }
     this.cam.position.copy(this.ctl.target).add(off); }
-  async openInside(b) { const M = await import('./interior.js?v=130'), def = M.INTERIORS[b.userData.id]; if (!def) return; this.closeInside();
+  async openInside(b) { const M = await import('./interior.js?v=131'), def = M.INTERIORS[b.userData.id]; if (!def) return; this.closeInside();
     const par = b.parent, r = b.geometry.parameters.radius, camL = par.worldToLocal(this.cam.position.clone()).sub(b.position).normalize(); if (this.xr) camL.set(0.3, 0.5, 1).normalize();
     const g = new THREE.Group(); g.position.copy(b.position); g.scale.setScalar(r); par.add(g); const id = b.userData.id, mapF = { Sun: '2k_sun.jpg', Earth: '2k_earth_daymap.jpg', Moon: '2k_moon.jpg' }[id] || ({ Mercury: '2k_mercury.jpg', Venus: '2k_venus_atmosphere.jpg', Mars: '2k_mars.jpg', Jupiter: '2k_jupiter.jpg', Saturn: '2k_saturn.jpg', Uranus: '2k_uranus.jpg', Neptune: '2k_neptune.jpg' })[id];
     const I = new M.Interior(def, { E: M.octant(camL), parent: g, surface: U => M.cutMaterial(id === 'Sun' ? new THREE.MeshBasicMaterial({ map: tex(mapF), color: 0xffd9a0 }) : new THREE.MeshStandardMaterial({ map: tex(mapF), roughness: 0.9 }), U) });
@@ -265,7 +265,7 @@ export class ARLab {
       // the Moon as seen from Earth at eight places on its orbit
       PH.forEach(([en, km], k) => { if (k % 2) return; const a = k / 8 * 2 * Math.PI, l = L(S, en, km, 0.035, '#cfe3ff'); l.position.set((R + 0.13) * Math.cos(a), 0.05, -(R + 0.13) * Math.sin(a)); });
     }
-    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=130');
+    if (m === 'earth') { const E = earth(0.25, sunW, { lines: true }); S.add(E.tilt); E.tilt.rotation.z = 0; const TZ = await import('./timezones.js?v=131');
       const cv = await TZ.tzCanvas(2048, { alpha: 0.28 }), ov = new THREE.Mesh(new THREE.SphereGeometry(0.2515, 96, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); ov.material.map.colorSpace = THREE.SRGBColorSpace; E.spin.add(ov);
       const pin = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.04, 10), new THREE.MeshBasicMaterial({ color: 0xff3355 })); const ll = (la, lo, r) => new THREE.Vector3(r * Math.cos(la * D2R) * Math.cos(lo * D2R), r * Math.sin(la * D2R), -r * Math.cos(la * D2R) * Math.sin(lo * D2R));
       pin.position.copy(ll(12.5, 105, 0.27)); pin.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), pin.position.clone().normalize().negate()); E.spin.add(pin);
@@ -276,7 +276,7 @@ export class ARLab {
         this.live(`${t('Phnom Penh')} <b>${String(ph.getUTCHours()).padStart(2, '0')}:${String(ph.getUTCMinutes()).padStart(2, '0')}</b> (UTC+7) · UTC ${new Date(now).toISOString().slice(11, 16)} · ${new Date(now + 7 * 36e5).toISOString().slice(0, 10)}`); };
       this.info(`<b>${t('Earth now & time zones')}</b> · <span id="arLive"></span> · ${t('time runs 1 hour per second (pause for now)')}<br>${t('Coloured bands are time zones; the yellow outline is UTC+7 (Cambodia). Day and night follow the real Sun.')}`);
     }
-    if (m === 'inside') { const M = await import('./interior.js?v=130'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
+    if (m === 'inside') { const M = await import('./interior.js?v=131'); const g = new THREE.Group(); g.scale.setScalar(0.3); g.position.y = 0.05; S.add(g); sunW.value.set(5, 3, 5);
       const E = M.octant(new THREE.Vector3(0.3, 0.6, 1)); this.I = new M.Interior(M.INTERIORS.Earth, { E, parent: g, surface: U => M.cutMaterial(new THREE.MeshStandardMaterial({ map: tex('2k_earth_daymap.jpg'), roughness: 0.9 }), U) }); this.I.setOn(true); this.I.lab.hidden = true; this.I.speed = this.speed;
       this.info(`<b>${t('Inside the Earth')}</b> · ${t('Pull the layers apart')} <input type="range" id="arSplit" min="0" max="1" step="0.01" value="0" style="width:160px"><br>${t('Crust, mantle, liquid outer core, solid inner core at their true depths (PREM).')}`);
       this.el.querySelector('#arSplit').oninput = e => this.I.setSplit(+e.target.value);

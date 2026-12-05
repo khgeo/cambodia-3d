@@ -1,8 +1,9 @@
 // Foliage kit: leaf textures (procedural, alpha-cut), sugar palm (Borassus) with fan leaves and a
 // skirt of dead fronds, leafy trees made of alpha-tested leaf cards, and forest understory plants.
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js?v=130';
-import { mulberry32 } from './geo.js?v=130';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js?v=131';
+import { mulberry32 } from './geo.js?v=131';
+import { rockGeo } from './rockkit.js?v=131';
 
 /* ---------------- textures ---------------- */
 function tex(c, bleed = [70, 105, 45]) {
@@ -183,6 +184,6 @@ export function understoryKit() {
   return {
     fern: { leaves: fern.geo(0.7), tex: 'frond' }, shrub: { leaves: shrub.geo(0.6), tex: 'leaf' }, sapling: { leaves: sap.geo(0.6), solid: sapStem, tex: 'leaf' },
     bamboo: { leaves: bam.geo(0.5), solid: M(culms), tex: 'lance' }, fanpalm: { solid: fp.geo(0.5) },
-    rock: { solid: colored(rock, 0x8f8f86, 0.6) }, log: { solid: log },
+    rock: { solid: (() => { const g = rockGeo(11, 'granite', 'boulder', 0.45).scale(1.5, 1.5, 1.5); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; })() }, log: { solid: log },
   };
 }
