@@ -27,6 +27,10 @@ export const RUPA_TREES = {
   cocoD: ['coconut_adult_a'],
   cocoDYoung: ['coconut_young_a'],
   cocoDOld: ['coconut_old_a'],
+  shadeT: ['shade_a'],
+  diptT: ['dipt_a'],
+  neemT: ['neem_a'],
+  rainT: ['raintree_a'],
 };
 export const isRupaTree = k => !!RUPA_TREES[k];
 // crops on lots by land use (Field Boundaries → Land owners): models for young and grown plants

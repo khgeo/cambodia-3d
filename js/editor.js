@@ -2,10 +2,10 @@
 // Features are kept in lon/lat in this browser (localStorage), rebuilt whenever the scene is rebuilt,
 // drivable (new roads join the Drive network) and exportable / importable as GeoJSON.
 import * as THREE from 'three';
-import { RoadNet } from './modes.js?v=129';
-import { instTrees } from './vegetation.js?v=129';
-import { loadShared, placeCopy } from './sharedmodels.js?v=129';
-import { makeBuildingMaterial } from './shaders.js?v=129';
+import { RoadNet } from './modes.js?v=130';
+import { instTrees } from './vegetation.js?v=130';
+import { loadShared, placeCopy } from './sharedmodels.js?v=130';
+import { makeBuildingMaterial } from './shaders.js?v=130';
 
 const KEY = 'cambodia3d.edits.v1';
 export const ROAD_TYPES = {
@@ -24,13 +24,15 @@ export const TREES = { coco: 'Coconut palm', sugarA: 'Sugar palm (Thnot)', round
   mango: 'Mango (adult)', mangoYoung: 'Mango (young, 4 years)', mangoOld: 'Mango (old)',
   tamarind: 'Tamarind (adult)', tamarindYoung: 'Tamarind (young, 5 years)', tamarindOld: 'Tamarind (old)',
   thnot: 'Sugar palm, detailed (adult)', thnotYoung: 'Sugar palm, detailed (young)', thnotOld: 'Sugar palm, detailed (old, tall)',
-  cocoD: 'Coconut, detailed (adult)', cocoDYoung: 'Coconut, detailed (young)', cocoDOld: 'Coconut, detailed (old, tall)' };
+  cocoD: 'Coconut, detailed (adult)', cocoDYoung: 'Coconut, detailed (young)', cocoDOld: 'Coconut, detailed (old, tall)',
+  shadeT: 'Shade tree (broadleaf)', diptT: 'Dipterocarp (chheuteal)', neemT: 'Neem (sdao)', rainT: 'Rain tree (ampil barang)' };
 // orchards: a polygon filled with rows of trees (Rupa 3D cashew models), rows along the longest side of the outline
 export const ORCHARDS = { cashew: 'Cashew (adult)', cashewYoung: 'Cashew (young, 3–4 years)', cashewOld: 'Cashew (old)', mixed: 'Cashew (mixed ages)',
   mango: 'Mango (adult)', mangoYoung: 'Mango (young, 4 years)', mangoOld: 'Mango (old)', mangoMixed: 'Mango (mixed ages)',
   tamarind: 'Tamarind (adult)', tamarindYoung: 'Tamarind (young, 5 years)', tamarindOld: 'Tamarind (old)', tamarindMixed: 'Tamarind (mixed ages)',
   thnot: 'Sugar palm, detailed (adult)', thnotYoung: 'Sugar palm, detailed (young)', thnotOld: 'Sugar palm, detailed (old, tall)', thnotMixed: 'Sugar palm, detailed (mixed ages)',
-  cocoD: 'Coconut, detailed (adult)', cocoDYoung: 'Coconut, detailed (young)', cocoDOld: 'Coconut, detailed (old, tall)', cocoDMixed: 'Coconut, detailed (mixed ages)' };
+  cocoD: 'Coconut, detailed (adult)', cocoDYoung: 'Coconut, detailed (young)', cocoDOld: 'Coconut, detailed (old, tall)', cocoDMixed: 'Coconut, detailed (mixed ages)',
+  neemT: 'Neem (sdao)', rainT: 'Rain tree (ampil barang)' };
 export const SPACINGS = { 6: '6 × 6 m', 7: '7 × 7 m', 8: '8 × 8 m', 10: '10 × 10 m', 12: '12 × 12 m' };
 const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
