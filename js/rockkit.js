@@ -1,7 +1,7 @@
 // Rocks for the map, ported from Rupa 3D's rock generator: fractured blocks with flat cleavage faces, chipped edges,
 // straight cracks, bedding ledges, crevice shading and moss on the tops. Vertex-coloured, base at y = 0, about 1 m across.
 import * as THREE from 'three';
-import { mulberry32 } from './geo.js?v=131';
+import { mulberry32 } from './geo.js?v=132';
 const V = THREE.Vector3, rng = s => mulberry32(s * 7919 + 13);
 class MB { constructor() { this.p = []; this.c = []; this.I = []; } v(x, y, z, c) { this.p.push(x, y, z); this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; } t(a, b, c) { this.I.push(a, b, c); } done() { return this; } }
 function makeNoise(seed){const r=rng(seed*7+3),p=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[p[i],p[j]]=[p[j],p[i]]}const P=new Uint16Array(512);for(let i=0;i<512;i++)P[i]=p[i&255];const G=new Float32Array(256);for(let i=0;i<256;i++)G[i]=r()*2-1;

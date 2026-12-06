@@ -2,9 +2,9 @@
 // planets, the Moon with its phase, constellation lines and floating names, for the area and the chosen time.
 // Scene axes: east = +x, up = +y, north = -z.
 import * as THREE from 'three';
-import { skyNow, bvColor, BODY_KM, loadSky } from './sky.js?v=131';
-import { loadConArt, buildConstellations } from './conart.js?v=131';
-import { showerState } from './smallbodies.js?v=131';
+import { skyNow, bvColor, BODY_KM, loadSky } from './sky.js?v=132';
+import { loadConArt, buildConstellations } from './conart.js?v=132';
+import { showerState } from './smallbodies.js?v=132';
 
 const D2R = Math.PI / 180;
 const dirOf = (alt, az) => { const a = alt * D2R, z = az * D2R; return [Math.sin(z) * Math.cos(a), Math.sin(a), -Math.cos(z) * Math.cos(a)]; };

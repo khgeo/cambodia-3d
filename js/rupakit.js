@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const BASE = 'models/rupa/', MODEL_V = 5; // bump when the GLB files are replaced, so browsers fetch the new ones
+const BASE = 'models/rupa/', MODEL_V = 6; // bump when the GLB files are replaced, so browsers fetch the new ones
 // rice stage kinds of the scene (RICE_SPEC) → Rupa rice model
 export const RUPA_RICE = { germ: 'rice_germ', leaf: 'rice_leaf', tiller: 'rice_tiller', elong: 'rice_elong', boot: 'rice_boot', flower: 'rice_flower', milk: 'rice_milk', mature: 'rice_mature', stubble: 'rice_stubble',
   seedling: 'rice_tiller', vegetative: 'rice_elong', ripe: 'rice_mature' };
