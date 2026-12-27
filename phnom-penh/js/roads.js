@@ -1,6 +1,6 @@
 // Streets as painted ribbons, pavements, raised bridges, and the road graph for traffic.
 import * as THREE from 'three';
-import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=4';
+import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=5';
 const WID = { 1: 14, 2: 7, 3: 13, 4: 6.5, 5: 12, 6: 6.5, 7: 10.5, 8: 6, 9: 8.5, 10: 5.5, 11: 6.5, 12: 6.5, 13: 5, 14: 4.2, 15: 6, 16: 3.6, 17: 2.2, 18: 1.6, 19: 2.4 };
 export function makeRoads(D, scene) {
   const names = D.names, R = D.r.map(([c, l, w, f, n, p, h]) => { const pts = dec(p), one = !!(f & 1); let W = w > 0 ? w / 10 : l ? l * 3.3 : one && c <= 10 ? Math.max(6.5, WID[c] * 0.72) : WID[c] || 5; W = clamp(W, 1.4, 22); return { c, w: W, one, br: !!(f & 2), n, pts, h: h ? h.map(v => v / 10) : null }; });
