@@ -1,6 +1,6 @@
 // Streets as painted ribbons, pavements, raised bridges, and the road graph for traffic.
 import * as THREE from 'three';
-import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=6';
+import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=8';
 const WID = { 1: 14, 2: 7, 3: 13, 4: 6.5, 5: 12, 6: 6.5, 7: 10.5, 8: 6, 9: 8.5, 10: 5.5, 11: 6.5, 12: 6.5, 13: 5, 14: 4.2, 15: 6, 16: 3.6, 17: 2.2, 18: 1.6, 19: 2.4 };
 export function makeRoads(D, scene) {
   const names = D.names, R = D.r.map(([c, l, w, f, n, p, h]) => { const pts = dec(p), one = !!(f & 1); let W = w > 0 ? w / 10 : l ? l * 3.3 : one && c <= 10 ? Math.max(6.5, WID[c] * 0.72) : WID[c] || 5; W = clamp(W, 1.4, 22); return { c, w: W, one, br: !!(f & 2), n, pts, h: h ? h.map(v => v / 10) : null }; });
@@ -16,9 +16,10 @@ export function makeRoads(D, scene) {
   const node = new Map(), key = p => Math.round(p[0] * 5) + ',' + Math.round(p[1] * 5);
   R.forEach((r, i) => { r.pts.forEach((p, j) => { const k = key(p); let a = node.get(k); if (!a) node.set(k, a = []); a.push([i, j]); }); r.len = 0; for (let j = 1; j < r.pts.length; j++) { const a = r.pts[j - 1], b = r.pts[j]; r.len += Math.hypot(a[0] - b[0], a[1] - b[1]); seg.addBox(Math.min(a[0], b[0]) - r.w / 2, Math.min(a[1], b[1]) - r.w / 2, Math.max(a[0], b[0]) + r.w / 2, Math.max(a[1], b[1]) + r.w / 2, [i, j]); } });
   const order = R.slice().sort((a, b) => b.c - a.c);
-  for (const r of order) { const t = r.c >= 17 ? 3 : r.c === 16 ? 2 : r.c >= 14 ? 1 : r.c <= 10 ? 0 : 1; if (r.c >= 3 && r.c <= 12 && !r.br) ribbon(walk, r, r.w + (r.c <= 10 ? 5.5 : 2.6), 0.03, 4); r.c >= 17 && !r.br ? ribbon(walk, r, r.w, 0.04, 3) : ribbon(cells, r, r.w, 0.07, t); }
+  let oi = 0; for (const r of order) { const yr = 0.06 + (20 - r.c) * 0.0028 + (oi++ % 9) * 0.0022; // crossing streets never share a plane
+    const t = r.c >= 17 ? 3 : r.c === 16 ? 2 : r.c >= 14 ? 1 : r.c <= 10 ? 0 : 1; if (r.c >= 3 && r.c <= 12 && !r.br) ribbon(walk, r, r.w + (r.c <= 10 ? 5.5 : 2.6), 0.03, 4); r.c >= 17 && !r.br ? ribbon(walk, r, r.w, 0.04, 3) : ribbon(cells, r, r.w, yr, t); }
   // plain asphalt over the middle of junctions, so lane lines stop there
-  for (const [, a] of node) { if (a.length < 2) continue; let arms = 0, w = 0, big = 0; for (const [i, j] of a) { const r = R[i]; if (r.br || r.c > 14) continue; arms += j && j < r.pts.length - 1 ? 2 : 1; w = Math.max(w, r.w); if (r.c <= 10) big = 1; } if (arms < 3 || !big) continue; const r = R[a[0][0]], p = r.pts[a[0][1]], c = cell(cells, p[0], p[1]), o = c.p.length / 3, n = 14, rad = w * 0.62; c.p.push(p[0], 0.07, p[1]); c.u.push(0, 0); c.a.push(50, 5, 0); for (let k = 0; k <= n; k++) { const t = k / n * Math.PI * 2; c.p.push(p[0] + Math.cos(t) * rad, 0.07, p[1] + Math.sin(t) * rad); c.u.push(p[0], p[1]); c.a.push(50, 5, 0); if (k) c.i.push(o, o + k + 1, o + k); } }
+  for (const [, a] of node) { if (a.length < 2) continue; let arms = 0, w = 0, big = 0; for (const [i, j] of a) { const r = R[i]; if (r.br || r.c > 14) continue; arms += j && j < r.pts.length - 1 ? 2 : 1; w = Math.max(w, r.w); if (r.c <= 10) big = 1; } if (arms < 3 || !big) continue; const r = R[a[0][0]], p = r.pts[a[0][1]], c = cell(cells, p[0], p[1]), o = c.p.length / 3, n = 14, rad = w * 0.62; c.p.push(p[0], 0.132, p[1]); c.u.push(0, 0); c.a.push(50, 5, 0); for (let k = 0; k <= n; k++) { const t = k / n * Math.PI * 2; c.p.push(p[0] + Math.cos(t) * rad, 0.132, p[1] + Math.sin(t) * rad); c.u.push(p[0], p[1]); c.a.push(50, 5, 0); if (k) c.i.push(o, o + k + 1, o + k); } }
   const mk = (pass) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.92, polygonOffset: true, polygonOffsetFactor: pass ? -4 : -2, polygonOffsetUnits: pass ? -12 : -6, side: THREE.DoubleSide });
     m.onBeforeCompile = s => { s.uniforms.uWet = U.wet;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aR; attribute vec2 aU; varying vec3 vR; varying vec2 vU; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = aR; vU = aU; vW = position;');

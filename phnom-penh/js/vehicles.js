@@ -2,7 +2,7 @@
 // with black hoods, underbone motorbikes. Cars are the real models of the main app (Comrade1280, CC BY 4.0).
 import * as THREE from 'three';
 import { loadCarPack } from '../../js/carpack.js';
-import { Builder, rgb, shade, PHONE } from './core.js?v=6';
+import { Builder, rgb, shade, PHONE } from './core.js?v=8';
 THREE.DefaultLoadingManager.setURLModifier(u => u.startsWith('models/') ? '../' + u : u); // the shared loader's paths start at the site root
 const vmat = (r = .42, m = .12) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, metalness: m, side: THREE.DoubleSide });
 const BL = rgb(0x17181a), CH = rgb(0xc3c7cb), SK = rgb(0x9b6848), GL = rgb(0x1c262c), RED = rgb(0xb01418), AMB = rgb(0xd97a16), LIT = rgb(0xfff2cf);
@@ -46,6 +46,11 @@ export function makeRemork() { const root = new THREE.Group(), front = new THREE
 export function makeTrike() { const root = new THREE.Group(), B = new Builder(); trike(B, rgb(0xeef0ef), 0, rgb(0x3b6ea5)); root.add(new THREE.Mesh(B.build(), vmat(.34))); wrap(root); return { root, front: root, back: null, r: .9, max: 15, acc: 3.6, lean: .05, cam: [6.8, 2.8, 1.3] }; }
 export function makeMoto() { const root = new THREE.Group(), B = new Builder(); bike(B, rgb(0x1a1b1e)); driver(B, rgb(0x2d7a66)); root.add(new THREE.Mesh(B.build(), vmat())); wrap(root); return { root, front: root, back: null, r: .6, max: 19, acc: 5, cam: [5.6, 2.6, 1.35] }; }
 let parked = null; export function parkedBike() { if (parked) return parked; return parked = [0x1a1b1e, 0x8f1f1c, 0x1f4f8a, 0xd9d6cf].map(k => { const B = new Builder(); B.at(0, 0, 0, 0, b => bike(b, rgb(k), 1)); const g = B.build(); g.rotateZ(.13); return g; }); }
+// car paint: coloured texels take the car's colour; two models are textured all black, so their upper body does
+function paint(map, dark) { const m = new THREE.MeshStandardMaterial({ map, roughness: .28, metalness: .08 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ;').replace('#include <color_fragment>', `#if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
+      vec3 tx = diffuseColor.rgb; float mx = max(tx.r, max(tx.g, tx.b)), mn = min(tx.r, min(tx.g, tx.b)), k = smoothstep(.22, .4, (mx - mn) / (mx + .0005)) * smoothstep(.0015, .006, mx);
+      ${dark ? 'k = max(k, smoothstep(.5, .54, vQ.y) * (1. - smoothstep(.01, .03, mx)));' : ''} diffuseColor.rgb = mix(tx, vColor * ${dark ? '1.' : '(.72 + .5 * smoothstep(.0, .3, mx))'}, k);
+    #endif`); }; m.customProgramCacheKey = () => 'pp-paint' + dark; return m; }
 export const vehicleMat = vmat();
 const CARS = [0xf1f1ef, 0xf1f1ef, 0xf1f1ef, 0x111214, 0x111214, 0x111214, 0xb9bdc0, 0xb9bdc0, 0x5f6469, 0x8a7a5e, 0x6d1518, 0x1d3a63]; let packs = null; export const carPack = () => packs;
 export function trafficKit(add) { const one = (fn, len, n, o = {}) => { const B = new Builder(); fn(B); add({ parts: [{ geo: B.build(), mat: vehicleMat }], len, n, ...o }); }, c = rgb;
@@ -55,4 +60,4 @@ export function trafficKit(add) { const one = (fn, len, n, o = {}) => { const B 
   one(B => { bike(B, c(0x7a1a1e), 1); driver(B, c(0xb9ad8d), { lo: 1 }); for (const [x, y, z, w] of [[0, .86, -.62, .7], [0, 1.2, -.64, .56], [.36, .5, -.55, .3], [-.36, .5, -.55, .3]]) B.box(w, .34, .44, x, y, z, c([0xa98d62, 0xc4b08a, 0x8c6f47][(w * 10 | 0) % 3])); }, 2, 3, { bike: 1 });
   for (const [k, s, n] of [[0xeef0ef, 0x3b6ea5, 8], [0xeef0ef, 0x9b3b30, 7], [0x2f7f56, 0xd9d2bf, 3], [0xe2a51f, 0x33373d, 2]]) one(B => trike(B, c(k), 1, c(s)), 2.9, n, { slow: 6.5 });
   for (const [k, r, m, n] of [[0xa3241c, 0xe4d9c0, 0x1a1b1e, 3], [0xc8641c, 0x3a3d40, 0x8f1f1c, 3], [0x2f7a45, 0xd8d0ba, 0x1f4f8a, 2]]) one(B => { bike(B, c(m), 1); driver(B, c(0xd8d2c0), { lo: 1 }); carriage(B, c(k), c(r), 1); }, 4.9, n, { slow: 5.5 });
-  loadCarPack().then(P => { if (!P) return; packs = P; for (const [k, n] of [['SUV', 9], ['Sedan', 7], ['Hatchback', 6], ['Offroad', 4], ['Pickup', 4], ['minivan', 3], ['Wagon', 2], ['Compact', 2]]) if (P[k]) add({ parts: P[k].parts.map(p => ({ geo: p.geo, mat: p.mat, paint: p.paint, glass: p.mat.transparent })), len: P[k].len, n, colors: CARS }); }); }
+  loadCarPack().then(P => { if (!P) return; for (const [n, c] of Object.entries(P)) for (const p of c.parts) if (p.paint) p.mat = paint(p.mat.map, n === 'SUV' || n === 'Offroad'); else if (p.mat.transparent) p.mat = new THREE.MeshStandardMaterial({ color: 0x0c1114, roughness: .06, metalness: .3 }); packs = P; for (const [k, n] of [['SUV', 9], ['Sedan', 7], ['Hatchback', 6], ['Offroad', 4], ['Pickup', 4], ['minivan', 3], ['Wagon', 2], ['Compact', 2]]) if (P[k]) add({ parts: P[k].parts.map(p => ({ geo: p.geo, mat: p.mat, paint: p.paint, glass: false })), len: P[k].len, n, colors: CARS }); }); }
