@@ -45,7 +45,15 @@ asp = unary_union(fix(asp)).simplify(.11); print('asphalt', shapely.get_num_coor
 walkw = lambda r: 2.75 if r['c'] <= 10 else 1.4 if r['c'] <= 12 else 0
 walk = unary_union([LS[i].buffer(R[i]['w']/2 + walkw(R[i]), quad_segs=4) for i in drive if walkw(R[i])]).buffer(1.6, quad_segs=3).buffer(-1.6, quad_segs=3)
 walk = unary_union([walk, unary_union([LS[i].buffer(R[i]['w']/2, quad_segs=3) for i in core if R[i]['c'] >= 17])]).difference(asp.buffer(.001)).simplify(.11)
-walk = unary_union([q for q in walk.geoms if q.area > 1.5]); print('pavement', shapely.get_num_coordinates(walk))
+walk = unary_union([q for q in walk.geoms if q.area > 1.5])
+# traffic islands and medians: a paved rim round a planted bed
+CB = [Polygon(dec(b[2:])) for b in json.load(open('phnom-penh/data/city.json'))['b']]; TB = STRtree(CB); isl = []
+for q in getattr(asp, 'geoms', [asp]):
+    for h in q.interiors:
+        g = Polygon(h)
+        if 30 < g.area < 1500 and not any(CB[i].centroid.within(g) for i in TB.query(g)): isl.append(g)
+beds = unary_union([g.buffer(-1.15) for g in isl]); beds = unary_union([g for g in getattr(beds, 'geoms', [beds]) if g.area > 10]).simplify(.1); rim = unary_union(isl).buffer(-.001)
+walk = unary_union([walk, rim]).difference(beds); print('islands', len(isl)); print('pavement', shapely.get_num_coordinates(walk))
 # ---- lane lines: only where the carriageway meets no other one ----
 tree = STRtree([LS[i].buffer(R[i]['w']/2 - .1, cap_style='flat') for i in drive]); marks = []
 arms = {}
@@ -80,8 +88,8 @@ for i in core:
     for c in m + [[full, full, 99, 0]]:
         e1 = c[0]; big = lambda q: q and q[2] <= 10 and r['c'] <= 10 and q[3] > 5
         a, b = s0 + (1.2 if s0 else 0), e1 - (1.2 if e1 < full else 0)
-        if b - a > 7:
-            fl = (1 if big(e0) and b - a > 16 else 0) | (2 if e1 < full and big(c) and b - a > 16 else 0); marks.append((i, a, b, fl))
+        if b - a > 14:
+            fl = (1 if big(e0) and b - a > 26 else 0) | (2 if e1 < full and big(c) and b - a > 26 else 0); marks.append((i, a, b, fl))
         s0 = max(s0, c[1]); e0 = c
 print('lane pieces', len(marks), 'zebras', sum(bin(m[3]).count('1') for m in marks))
 # ---- cut to cells: outlines only, the page fills them ----
@@ -102,21 +110,21 @@ def sub(p, b): # big polygons are halved again and again, and the halves kept
         if path not in halves: halves[path] = q.intersection(box(r[0], r[1], r[0]+n*S, r[1]+n*S))
         q = halves[path]
     return q
-shapely.prepare(asp); A, Wk = cut(asp), cut(walk); nv = 0
+shapely.prepare(asp); A, Wk, Bd = cut(asp), cut(walk), cut(beds); nv = 0
 for ix in range(math.floor((CX-RAD)/S)-2, math.ceil((CX+RAD)/S)+2):
     for iz in range(math.floor((CZ-RAD)/S)-2, math.ceil((CZ+RAD)/S)+2):
-        b = (ix*S, iz*S, ix*S+S, iz*S+S); a, w = A(b), Wk(b)
-        if a or w: cells.append((ix, iz, a, w))
+        b = (ix*S, iz*S, ix*S+S, iz*S+S); a, w, bd = A(b), Wk(b), Bd(b)
+        if a or w: cells.append((ix, iz, a, w, bd))
 out = bytearray(struct.pack('<II', len(cells), len(marks)))
-for ix, iz, a, w in cells:
+for ix, iz, a, w, bd in cells:
     out += struct.pack('<hh', ix, iz)
-    for lay, L in enumerate((a, w)):
+    for lay, L in enumerate((a, w, bd)):
         out += struct.pack('<H', len(L))
         for q in L:
             rs = [q.exterior, *q.interiors]; out += struct.pack('<H', len(rs))
             for r in rs:
                 c = np.round((np.array(r.coords)[:-1] - (ix*S, iz*S))*50).astype(int); c = c[np.any(c != np.roll(c, 1, 0), 1)]; nv += len(c); d = np.diff(c, axis=0, prepend=0); out += struct.pack('<H', len(c)) + d.astype('<i2').tobytes()
-                if lay: # which edges are kerbs, next to the asphalt
+                if lay == 1: # which edges are kerbs, next to the asphalt
                     q2 = np.roll(c, -1, 0); mid = (c+q2)/100 + (ix*S, iz*S); out += shapely.dwithin(asp, shapely.points(mid), .16).astype('u1').tobytes()
 for i, a, b, fl in marks: out += struct.pack('<HHHB', i, min(65535, round(a*10)), min(65535, round(b*10)), fl)
 import gzip; z = gzip.compress(bytes(out), 9, mtime=0); open('phnom-penh/data/streets.bin.gz', 'wb').write(z); print('cells', len(cells), 'corners', nv, len(out), len(z))

@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
-import { U, PHONE, clamp, lerp, smooth, dec, inRing } from './core.js?v=13';
-import { makeGround } from './ground.js?v=13';
-import { makeRoads } from './roads.js?v=13';
-import { makeCity, makeStreet, openBuildings } from './city.js?v=13';
-import { makeTrees } from './trees.js?v=13';
-import { makeLandmarks, KEEP } from './landmarks.js?v=13';
-import { makeRide } from './ride.js?v=13';
-import { makeTraffic } from './traffic.js?v=13';
-import { loadPeople } from './human.js?v=13';
-import { planRiver, makeRiver } from './river.js?v=13';
-import { makeLights } from './lights.js?v=13';
-import { makeSky } from './sky.js?v=13';
+import { U, PHONE, clamp, lerp, smooth, dec, inRing } from './core.js?v=14';
+import { makeGround } from './ground.js?v=14';
+import { makeRoads } from './roads.js?v=14';
+import { ROUND, makeCity, makeStreet, openBuildings } from './city.js?v=14';
+import { makeTrees } from './trees.js?v=14';
+import { makeLandmarks, KEEP } from './landmarks.js?v=14';
+import { makeRide } from './ride.js?v=14';
+import { makeTraffic } from './traffic.js?v=14';
+import { loadPeople } from './human.js?v=14';
+import { planRiver, makeRiver } from './river.js?v=14';
+import { makeLights } from './lights.js?v=14';
+import { makeSky } from './sky.js?v=14';
 const $ = s => document.querySelector(s), I = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const IC = { map: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/>', ride: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6M4 7h12l3 7M7 7v7"/>', day: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>', dusk: '<path d="M3 18h18M6 14a6 6 0 0 1 12 0M12 4v2M4.5 8 6 9.2M19.5 8 18 9.2"/>', night: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>', rain: '<path d="M7 15a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.500 8.500 3.300 3.300 0 0 1 17 15M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>', info: '<path d="M4 7h16M4 12h16M4 17h16"/>', fold: '<path d="m6 9 6 6 6-6"/>', north: '<path d="M12 3 7 20l5-4 5 4z"/>', tilt: '<path d="M4 17 9 8h11l-5 9z"/>', horn: '<path d="M4 10v4h3l6 4V6l-6 4H4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', back: '<path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4h4"/>' };
 const TX = {
@@ -77,12 +77,12 @@ function mini() { const S = 236, k = .42, a = RI.a; mc.setTransform(1, 0, 0, 1, 
 
 /* ---------- start ---------- */
 setText(); const bar = v => { $('#load i').style.width = Math.round(v * 100) + '%'; };
-const J = async n => (await fetch('data/' + n + '.json?v=1')).json();
+const J = async n => (await fetch('data/' + n + '.json?v=2')).json();
 const GZ = u => fetch(u).then(async r => { if (!r.ok) return null; const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }).catch(() => null); // some hosts unpack .gz by themselves
 (async () => {
-  sky.set('day', false); const [L, R, C, P, FC, OB, SB, RJ] = await Promise.all([J('land'), J('roads'), J('city'), J('places'), J('facades').catch(() => null), fetch('data/open.bin?v=1').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), GZ('data/streets.bin.gz?v=1'), J('river').catch(() => null), loadPeople()]); const RV = RJ ? planRiver(RJ) : null; const more = OB ? openBuildings(OB, L.frame, P, KEEP) : []; P.stats.more = more.length; PL = P; bar(.08); try { await Promise.race([document.fonts.load('700 30px "Kantumruy Pro"', 'កាហ្វេ'), new Promise(r => setTimeout(r, 2500))]); } catch {}
+  sky.set('day', false); const [L, R, C, P, FC, OB, SB, RJ] = await Promise.all([J('land'), J('roads'), J('city'), J('places'), J('facades').catch(() => null), fetch('data/open.bin?v=1').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), GZ('data/streets.bin.gz?v=2'), J('river').catch(() => null), loadPeople()]); const RV = RJ ? planRiver(RJ) : null; const more = OB ? openBuildings(OB, L.frame, P, KEEP) : []; P.stats.more = more.length; PL = P; bar(.08); try { await Promise.race([document.fonts.load('700 30px "Kantumruy Pro"', 'កាហ្វេ'), new Promise(r => setTimeout(r, 2500))]); } catch {}
   G = makeGround(L, scene, renderer); sky.water = G.water; sky.set('day', false); RD = makeRoads(R, scene, SB); if (RV) RD.extra = RV.inside; bar(.14); loop(); await G.load(v => bar(.14 + v * .4));
-  CT = await makeCity(C, scene, RD, G, v => bar(.54 + v * .4), FC, more, RV); const LMM = makeLandmarks(P, scene, CT.mat, RD); TR = makeTrees(scene, L, RD, CT, G, P.lm, RV); if (RV) RVR = makeRiver(scene, RV, LMM, RD); LTS = makeLights(scene, RD, RVR ? RVR.lamps : []); ST = makeStreet(scene, CT, RD); RI = makeRide({ scene, roads: RD, city: CT, trees: TR, places: P, traffic: () => TF }); TF = makeTraffic(scene, RD, CT, ST);
+  CT = await makeCity(C, scene, RD, G, v => bar(.54 + v * .4), FC, more, RV, P.wats); const LMM = makeLandmarks(P, scene, CT.mat, RD, ROUND); TR = makeTrees(scene, L, RD, CT, G, P.lm, RV); if (RV) RVR = makeRiver(scene, RV, LMM, RD); LTS = makeLights(scene, RD, RVR ? RVR.lamps : []); ST = makeStreet(scene, CT, RD); RI = makeRide({ scene, roads: RD, city: CT, trees: TR, places: P, traffic: () => TF }); TF = makeTraffic(scene, RD, CT, ST);
   places = [...P.lm.map(l => Object.assign(l, { c: 'lm' })), ...P.pl.map(([c, en, km, x, z]) => ({ c, en, km, x, z }))]; const HD = { palace: 300, silver: 20, museum: 300, phnom: 280, independence: 40, sihanouk: 270, market: 330, vattanac: 20, canadia: 330, stadium: 320, ounalom: 300, moonlight: 250 }; for (const p of places) { if (HD[p.id] !== undefined) p.hd = HD[p.id]; }
   com = P.com.map(([en, d, km, x, z, r]) => ({ en, d, km, x, z, r: dec(r) }));
   for (const p of places) addLabel({ k: p.c === 'lm' ? 'pin' : 'pin wat', p, x: p.fx ?? p.x, z: p.fz ?? p.z, y: (p.h || (p.c === 'wat' ? 19 : 16)) + 2, rank: p.c === 'lm' ? 1 : 5, txt: () => nm(p) });

@@ -1,6 +1,6 @@
 // Trees where the satellite photo is green, along the boulevards and in the parks; coconut and sugar palms among them.
 import * as THREE from 'three';
-import { U, dec, rng, hash, PHONE, inRing, clamp, NOISE } from './core.js?v=13';
+import { U, dec, rng, hash, PHONE, inRing, clamp, NOISE } from './core.js?v=14';
 // ---- leaf cards: photographed sprigs on crossed planes, lit as one round crown ----
 // atlas quarters (u, v from the top left): 0 fine compound leaves, 1 long glossy leaves, 2 palm frond, 3 bark
 class Cards { constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
@@ -23,6 +23,7 @@ export function makeTrees(scene, L, roads, city, ground, lms, RV) {
   const free = (x, z, m = 2.2) => { for (const b of city.grid.near(x, z, m)) { if (inRing(b.ring, x, z)) return false; for (const p of b.ring) if (Math.abs(p[0] - x) + Math.abs(p[1] - z) < m) return false; } for (const l of lms) if (Math.hypot(l.x - x, l.z - z) < (l.keep || 0)) return false; const n = roads.nearest(x, z, 11); return !n || n.d > n.r.w / 2 + (n.r.c <= 10 ? 1.1 : .6); };
   let n = 0; const wp = lms.find(l => l.id === 'phnom'), put = (x, z, k, s) => { const q = key(x, z); if (RV && RV.inside(x, z)) return; if (wp) { const u = (x - wp.x) * .9888 - (z - wp.z) * .1494, v = (x - wp.x) * .1494 + (z - wp.z) * .9888; if (u > 60 && u < 150 && Math.abs(v) < 13) return; } if (n >= MAX || occ.has(q) || water(x, z) || !free(x, z)) return; occ.add(q); T[k].push([x, z, s]); n++; };
   if (RV) for (const t of RV.trees) { occ.add(key(t[0], t[1])); T[t[2]].push([t[0], t[1], t[3], .3]); n++; }
+  for (const [x, z, A] of roads.beds || []) if (A > 45) for (let i = 0; i < Math.min(9, A / 110); i++) { const a = i * 2.4, r = i ? Math.sqrt(A) * .11 * Math.sqrt(i) * 1.5 : 0; put(x + Math.cos(a) * r, z + Math.sin(a) * r, R() < .45 ? 2 : R() < .6 ? 0 : 1, .7 + R() * .4); }
   // boulevards
   for (const r of roads.R) { if (r.c < 3 || r.c > 9 || r.br || (!r.n && r.c > 6)) continue; let s = 0, nx = 6; for (let j = 1; j < r.pts.length; j++) { const a = r.pts[j - 1], b = r.pts[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!l) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, quay = r.n && roads.names[r.n][0] === 'Sisowath Quay'; while (nx < s + l) { const t = nx - s; for (const e of [-1, 1]) if (R() < .78) put(a[0] + dx * t - dz * (r.w / 2 + 2.3) * e, a[1] + dz * t + dx * (r.w / 2 + 2.3) * e, quay ? 2 : R() < .9 ? 0 : 1, .8 + R() * .5); nx += 13; } s += l; } }
   for (const [k, q] of L.u) { if (k === 15) continue; const r = dec(q); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of r) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); } const A = (c - a) * (d - b), m = Math.min(420, A / (k === 5 || k === 1 ? 190 : 620)); for (let i = 0; i < m; i++) { const x = a + R() * (c - a), z = b + R() * (d - b); if (inRing(r, x, z)) put(x, z, R() < .7 ? 0 : R() < .6 ? 1 : 2, .7 + R() * .6); } }
