@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { vehicleKit } from '../../js/vehicles.js';
 import { human, animMaterial, SHIRTS } from '../../js/people.js';
-import { U, Builder, rgb, shade, clamp, lerp, rng, inRing, PHONE } from './core.js?v=2';
+import { U, Builder, rgb, shade, clamp, lerp, rng, inRing, PHONE } from './core.js?v=4';
 const vmat = (c, r = .45, m = .15) => new THREE.MeshStandardMaterial({ vertexColors: true, color: c || 0xffffff, roughness: r, metalness: m, side: THREE.DoubleSide });
 function wheel(B, r, w, x, y, z, spokes = 0) { B.geo(new THREE.TorusGeometry(r - .045, .05, 8, 24).rotateY(Math.PI / 2).scale(w, 1, 1).translate(x, y, z), rgb(0x17171a)); B.geo(new THREE.TorusGeometry(r - .1, .016, 6, 24).rotateY(Math.PI / 2).translate(x, y, z), rgb(0xc4c8cc)); B.geo(new THREE.CylinderGeometry(.06, .06, .14, 10).rotateZ(Math.PI / 2).translate(x, y, z), rgb(0x8c9094)); for (let i = 0; i < (spokes || 12); i++) B.geo(new THREE.CylinderGeometry(.006, .006, r - .1, 3).translate(0, (r - .1) / 2, 0).rotateX(i / (spokes || 12) * Math.PI * 2).translate(x, y, z), rgb(0xb5b9bd)); }
 const tube = (B, a, b, r, k, n = 8) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new THREE.CylinderGeometry(r, r, l, n); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); B.geo(g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), k); };

@@ -1,7 +1,7 @@
 // 33,000 mapped footprints raised into shophouses, villas, condos and towers. Windows, balconies, shutters and
 // shop fronts are drawn in the shader; round the viewer real balconies, awnings, Khmer signs, tanks and wires are added.
 import * as THREE from 'three';
-import { U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=2';
+import { U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=4';
 const WALL = [0xe9dcc0, 0xf0e8d6, 0xe3cfa2, 0xd8d3c8, 0xefe3c8, 0xd9c79d, 0xe8e5de, 0xcfd3cd, 0xe5c9a8, 0xd3dcdb, 0xf2ecdf, 0xc9beaa, 0xe6d3bd, 0xbfcfc4].map(rgb);
 const ROOF = [0x8c4a36, 0x9b5a41, 0x7a4636, 0x54728f, 0x5b7f6d, 0x9b9b95, 0xb3aea2, 0x80786c, 0x6d8ea6, 0xa39a88].map(rgb);
 const TOWER = [0x9fb4c2, 0xb9c4c7, 0xcfcabd, 0xddd7ca, 0xa9b8b2, 0xe5e1d6].map(rgb);
