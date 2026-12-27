@@ -1,9 +1,9 @@
 // 33,000 mapped footprints raised into shophouses, villas, condos and towers. Windows, balconies, shutters and
 // shop fronts are drawn in the shader; round the viewer real balconies, awnings, Khmer signs, tanks and wires are added.
 import * as THREE from 'three';
-import { crowd, KINDS } from './human.js?v=12';
-import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=12';
-import { U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=12';
+import { crowd, KINDS } from './human.js?v=13';
+import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=13';
+import { U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=13';
 const WALL = [0xe8e6df, 0xf0eee8, 0xe9ddb8, 0xd9d8d2, 0xf1e7cd, 0xe3c77e, 0xecebe6, 0xcdd2d0, 0xe2b48c, 0xd5dfe2, 0xf3f0e8, 0xc8c4ba, 0xdfd9cc, 0xb7cfc4].map(rgb);
 const ROOF = [0x9c3f38, 0xa84c42, 0x8a4038, 0x86a9bd, 0x5f8a78, 0xcfccc4, 0xb9b6ae, 0xd9d6ce, 0x6f94ad, 0x8f8a80].map(rgb);
 const TOWER = [0x9fb4c2, 0xb9c4c7, 0xcfcabd, 0xddd7ca, 0xa9b8b2, 0xe5e1d6].map(rgb);
@@ -36,7 +36,7 @@ export function cityMaterial() { panels();
   m.onBeforeCompile = s => { s.uniforms.uNight = U.night; s.uniforms.uWet = U.wet; s.uniforms.uPan = PAN; s.uniforms.uPanOn = PON;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF; varying vec4 vF; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = aF * vec4(.01, .01, .01, .0001); vW = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vF; varying vec3 vW; uniform highp sampler2DArray uPan; uniform float uPanOn, uNight, uWet; float vGloss = 0.; vec3 vGlow = vec3(0.);\n' + NOISE)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n{' + FACADE + '\nvGlow = gcol * glow * uNight * .72 * mix(.35, 1., lod); diffuseColor.rgb *= mix(1., .78, uWet); }')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n{' + FACADE + '\nvGlow = gcol * glow * uNight * (st > 1.5 && st < 3.5 ? .7 : 1.35) * mix(.35, 1., lod); diffuseColor.rgb *= mix(1., .78, uWet); }')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .16, vGloss);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow;'); };
   return m;
@@ -58,7 +58,7 @@ export function openBuildings(buf, frame, P, keep) {
 class Buf { constructor(x, z) { this.x = x; this.z = z; this.n = 0; this.m = 0; this.cap = 2048; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 3); this.C = new Uint8Array(this.cap * 3); this.F = new Int16Array(this.cap * 4); this.I = new Uint32Array(4096); }
   grow() { const g = (o, k) => { const a = new o.constructor(this.cap * 2 * k); a.set(o); return a; }; this.P = g(this.P, 3); this.N = g(this.N, 3); this.C = g(this.C, 3); this.F = g(this.F, 4); this.cap *= 2; }
   tri(...a) { if (this.m + a.length > this.I.length) { const b = new Uint32Array(this.I.length * 2); b.set(this.I); this.I = b; } for (const v of a) this.I[this.m++] = v; } }
-export async function makeCity(D, scene, roads, ground, prog, FC, more = []) {
+export async function makeCity(D, scene, roads, ground, prog, FC, more = [], RV) {
   const PW = photoWalls(FC);
   const mat = cityMaterial(), CS = 620, chunks = new Map(), grid = new Grid(40), list = [], group = new THREE.Group(); scene.add(group);
   const get = (x, z) => { const k = Math.floor(x / CS) + ',' + Math.floor(z / CS); let c = chunks.get(k); if (!c) chunks.set(k, c = new Buf(x, z)); return c; };
@@ -67,7 +67,7 @@ export async function makeCity(D, scene, roads, ground, prog, FC, more = []) {
   let t0 = performance.now(); const N0 = D.b.length, N = N0 + more.length;
   for (let q = 0; q < N; q++) {
     const extra = q >= N0, e0 = extra ? more[q - N0] : null, b = extra ? [0, e0[1] * 10] : D.b[q], type = b[0], ring = extra ? e0[2] : dec(b, 2), n = ring.length, plain = extra && e0[0] > 3000; let cx = 0, cz = 0; for (const p of ring) { cx += p[0]; cz += p[1]; } cx /= n; cz /= n;
-    const ph = extra ? null : PW.of(q), royal = inRing(PALACE, cx, cz), h = ph ? ph.h : royal ? Math.min(b[1] / 10, 7) : Math.hypot(cx + 198.5, cz + 1564.4) < 105 ? Math.min(b[1] / 10, 4.2) : b[1] / 10, A = Math.abs(area(ring)), s = hash(cx, cz), s2 = hash(cz, cx + 3), C = get(cx, cz), fl = Math.max(1, Math.round(h / 3.35)); let bi = 0, bl = 0; const len = ring.map((p, i) => { const r = ring[(i + 1) % n], l = Math.hypot(r[0] - p[0], r[1] - p[1]); if (l > bl) { bl = l; bi = i; } return l; });
+    const ph = extra ? null : PW.of(q), royal = inRing(PALACE, cx, cz), h = ph ? ph.h : royal ? Math.min(b[1] / 10, 7) : Math.hypot(cx + 198.5, cz + 1564.4) < 105 || (RV && RV.inside(cx, cz)) ? Math.min(b[1] / 10, 4.2) : b[1] / 10, A = Math.abs(area(ring)), s = hash(cx, cz), s2 = hash(cz, cx + 3), C = get(cx, cz), fl = Math.max(1, Math.round(h / 3.35)); let bi = 0, bl = 0; const len = ring.map((p, i) => { const r = ring[(i + 1) % n], l = Math.hypot(r[0] - p[0], r[1] - p[1]); if (l > bl) { bl = l; bi = i; } return l; });
     const wide = A / Math.max(bl, 1), smp = ground.sample(cx, cz), rec = { ring, h, cx, cz, A, photo: null, front: -1, st: 0, s, type, royal }, near = roads.nearest(cx, cz, 45, false);
     // which side faces the street
     if (near) { let bd = 1e9; for (let i = 0; i < n; i++) { if (len[i] < 2.4) continue; const p = ring[i], r = ring[(i + 1) % n], d = Math.hypot((p[0] + r[0]) / 2 - near.x, (p[1] + r[1]) / 2 - near.z); if (d < bd) { bd = d; rec.front = i; rec.fd = d; } } }

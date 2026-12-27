@@ -1,7 +1,7 @@
 // People: bodies from the MakeHuman project (CC0) dressed in simulated cloth, bent smoothly at the joints on the GPU.
 // Built by tools/people.py; each person gets their own skin tone, shirt and trousers.
 import * as THREE from 'three';
-import { U } from './core.js?v=12';
+import { U } from './core.js?v=13';
 export const KINDS = ['man', 'woman', 'man2', 'woman2', 'student', 'monk', 'elder'];
 const G = {}; let map = null;
 export async function loadPeople() {

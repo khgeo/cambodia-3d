@@ -1,10 +1,10 @@
 // Hand-built landmarks and a pagoda kit: concave Khmer roofs in tiers, chofa horns, spires, stupas.
 import * as THREE from 'three';
-import { U, Builder, rgb, shade as shade0, clamp, dec, NOISE } from './core.js?v=12';
+import { U, Builder, rgb, shade as shade0, clamp, dec, NOISE } from './core.js?v=13';
 // a colour can carry a surface: 1 roof tiles, 2 pierced lattice, 3 carved gold, 4 stone courses, 5 grass, 6 louvres
-const shade = (c, k) => { const o = shade0(c, k); o.k = c.k; return o; }, surf = (c, k) => { const o = [...c]; o.k = k; return o; };
-class LB extends Builder { constructor() { super(); this.s = []; } v(x, y, z, c) { super.v(x, y, z, c); this.s.push(c.k || 0); } build(soft) { const g = super.build(soft); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(this.s), 1)); return g; } }
-const K = { gold: rgb(0xd9a93a), goldD: rgb(0xb07d22), cream: rgb(0xf0e3c0), white: rgb(0xece7da), yellow: rgb(0xe9c469), red: rgb(0x8e3327), terra: rgb(0x8a4a3a), green: rgb(0x3f6f4a), orange: rgb(0xc98534), rim: rgb(0x71803f), skirt: rgb(0x8d6f4e), turq: rgb(0x8fc4bd), stone: rgb(0xa9a294), sand: rgb(0x8c5a4a), grey: rgb(0x8d8a83), dark: rgb(0x2b2a2a), glass: rgb(0x4d6b7c), wood: rgb(0x5c3423), lawn: rgb(0x5f7f3a), bronze: rgb(0x6a4c2a), blue: rgb(0x31567c) };
+export const shade = (c, k) => { const o = shade0(c, k); o.k = c.k; return o; }, surf = (c, k) => { const o = [...c]; o.k = k; return o; };
+export class LB extends Builder { constructor() { super(); this.s = []; } v(x, y, z, c) { super.v(x, y, z, c); this.s.push(c.k || 0); } build(soft) { const g = super.build(soft); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(this.s), 1)); return g; } }
+export const K = { gold: rgb(0xd9a93a), goldD: rgb(0xb07d22), cream: rgb(0xf0e3c0), white: rgb(0xece7da), yellow: rgb(0xe9c469), red: rgb(0x8e3327), terra: rgb(0x8a4a3a), green: rgb(0x3f6f4a), orange: rgb(0xc98534), rim: rgb(0x71803f), skirt: rgb(0x8d6f4e), turq: rgb(0x8fc4bd), stone: rgb(0xa9a294), sand: rgb(0x8c5a4a), grey: rgb(0x8d8a83), dark: rgb(0x2b2a2a), glass: rgb(0x4d6b7c), wood: rgb(0x5c3423), lawn: rgb(0x5f7f3a), bronze: rgb(0x6a4c2a), blue: rgb(0x31567c) };
 K.gold.k = K.goldD.k = 3; for (const k of ['green', 'orange', 'rim', 'skirt']) K[k].k = 1; K.stone.k = 4; K.lawn.k = 5; K.maroon = surf(rgb(0x7c3a30), 4); K.brick = surf(rgb(0x8a5a48), 4); K.lat = surf(rgb(0xdbbb74), 2); K.louv = surf(rgb(0xd8b66c), 6); K.butter = rgb(0xdfc07e); K.ivory = rgb(0xeae0c8); K.naga = rgb(0xdcc3b0); K.hedge = surf(rgb(0x3d6a2c), 5); K.teal = rgb(0x2f6f6a);
 // one gabled tier: concave slopes, gold gable, horns
 function gable(B, L, W, H, y, tile, trim, horns = true) { const n = 6, f = t => H * Math.pow(t, 1.45), w = t => W / 2 * (1 - t), l2 = L / 2, edge = shade(trim, .9);

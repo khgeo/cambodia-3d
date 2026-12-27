@@ -1,6 +1,6 @@
 // Satellite ground, river banks, moving water and the countryside out to the horizon.
 import * as THREE from 'three';
-import { U, dec, NOISE, PHONE, clamp } from './core.js?v=12';
+import { U, dec, NOISE, PHONE, clamp } from './core.js?v=13';
 const ESRI = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 const tx = (lon, z) => (lon + 180) / 360 * 2 ** z, ty = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z;
 function img(u) { return new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; const t = setTimeout(() => r(null), 12000); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); r(null); }; i.src = u; }); }
@@ -65,6 +65,7 @@ export function makeGround(L, scene, renderer) {
       void main(){ vec3 V = cameraPosition - vW; float d = length(V); V /= d; float a = 1. / (1. + d * .0022), e = .35 + d * .002;
         vec2 p = vW.xz; float h = wv(p); vec3 N = normalize(vec3((h - wv(p + vec2(e, 0.))) * a * 1.1, 1.2, (h - wv(p + vec2(0., e))) * a * 1.1));
         float f = .03 + .97 * pow(1. - max(dot(N, V), 0.), 5.); vec3 silt = uDeep * (.85 + .5 * fbm(p * .0025)) ; vec3 R = reflect(-V, N); vec3 sky = mix(uSky, uSky * vec3(.62, .75, 1.), clamp(R.y * 1.4, 0., 1.));
+        if (uNight > .3) { float az = atan(-V.x, -V.z), lo = 1. - smoothstep(.0, .3, R.y); float st = pow(vn(vec2(az * 90., 3.)), 5.) * 1.5 + pow(vn(vec2(az * 260., 9.)), 6.) * 1.2; vec3 lc = mix(vec3(1., .62, .28), vec3(.7, .85, 1.), step(.78, vn(vec2(az * 90., 40.)))); sky += lc * st * lo * (.35 + .65 * vn(vec2(az * 400., d * .25 + uTime * .8))) * uNight * .9; }
         vec3 c = mix(silt * mix(1., .1, uNight), sky, clamp(f + .1, 0., 1.)); c += vec3(1., .9, .7) * pow(max(dot(R, uSun), 0.), 380.) * 5. * (1. - uNight);
         gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` }));
   Object.assign(water.material.uniforms, { uTime: U.time, uNight: U.night, uSun: U.sun }); water.renderOrder = -4; scene.add(water);

@@ -1,6 +1,6 @@
 // Streets as painted ribbons, pavements, raised bridges, and the road graph for traffic.
 import * as THREE from 'three';
-import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=12';
+import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=13';
 const WID = { 1: 14, 2: 7, 3: 13, 4: 6.5, 5: 12, 6: 6.5, 7: 10.5, 8: 6, 9: 8.5, 10: 5.5, 11: 6.5, 12: 6.5, 13: 5, 14: 4.2, 15: 6, 16: 3.6, 17: 2.2, 18: 1.6, 19: 2.4 };
 // outlines baked by tools/streets.py: one asphalt surface with rounded kerbs, raised pavements, and where lane lines may run
 const RAD = 4000, CEN = [-300, -200], TOP = .1, KERB = .24;
@@ -80,7 +80,7 @@ export function makeRoads(D, scene, SB) {
   // nearest road point; opts.max distance, opts.drive for vehicle streets only
   const api = { core: !!SB, detail(x, z, y) { for (const e of api.kerbs) e.visible = y < 260 && Math.hypot(e.userData.kerb[0] - x, e.userData.kerb[1] - z) < 780; }, kerbs: SF ? SF.G.children.filter(o => o.userData.kerb) : [],
     // height of the surface somebody stands on: pavement, carriageway or open ground
-    top(x, z) { let on = 0, wk = 0; for (const [i, j] of seg.near(x, z, 3)) { const r = R[i]; if (r.br || r.c > 15 && r.c < 17) continue; const a = r.pts[j - 1], b = r.pts[j], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z), h = r.w / 2; if (r.c >= 17) { if (d < h) wk = 1; } else if (d < h) { on = 1; break; } else if (r.c <= 12 && d < h + (r.c <= 10 ? 2.75 : 1.4)) wk = r.core ? 1 : Math.max(wk, .1); } return on ? TOP : wk === 1 ? KERB : wk ? .03 : .01; },
+    top(x, z) { let on = 0, wk = 0; for (const [i, j] of seg.near(x, z, 3)) { const r = R[i]; if (r.br || r.c > 15 && r.c < 17) continue; const a = r.pts[j - 1], b = r.pts[j], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z), h = r.w / 2; if (r.c >= 17) { if (d < h) wk = 1; } else if (d < h) { on = 1; break; } else if (r.c <= 12 && d < h + (r.c <= 10 ? 2.75 : 1.4)) wk = r.core ? 1 : Math.max(wk, .1); } return on ? TOP : api.extra && api.extra(x, z) ? .27 : wk === 1 ? KERB : wk ? .03 : .01; },
     R, names, node, key, seg, group,
     nearest(x, z, max = 60, drive = false, named = false) { let bd = max, best = null; for (const [i, j] of seg.near(x, z, Math.min(max, 240))) { const r = R[i]; if ((drive && (r.c > 14 || r.c < 3)) || (named && !r.n)) continue; const a = r.pts[j - 1], b = r.pts[j], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1), px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; best = { i, j, r, t, x: px, z: pz, d, dx, dz }; } } return best; },
     height(x, z, y) { let h = 0, on = false; for (const [i, j] of seg.near(x, z, 1)) { const r = R[i]; if (!r.br || !r.h) continue; const a = r.pts[j - 1], b = r.pts[j], dx = b[0] - a[0], dz = b[1] - a[1], t = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1); if (t < -0.02 || t > 1.02) continue; const d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z), H = r.h[j - 1] + (r.h[j] - r.h[j - 1]) * t; if (d < r.w / 2 + 0.3 && H < y + 1.6 && H >= h) { h = H; on = r; } } return [h, on]; } };
