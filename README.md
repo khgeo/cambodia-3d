@@ -10,6 +10,8 @@ Pick any area in Cambodia on a satellite map and turn it into a 3D scene. The sc
 **[khgeo.github.io/cambodia-3d/phnom-penh](https://khgeo.github.io/cambodia-3d/phnom-penh/)** is a ready-made city: about 33,000 mapped buildings, the rivers and bridges, hand-built landmarks (Royal Palace, Silver Pagoda, National Museum, Wat Phnom, Independence Monument, Central Market, Olympic Stadium, Vattanac) and 48 pagodas. Fly over it, search in Khmer or English, take the guided tour, or ride a remork through the streets by day, dusk, night or rain.
 
 - Data: OpenStreetMap from this repository's tiles, baked by `phnom-penh/tools/bake.py`; ground imagery from Esri, loaded live.
+- Real building fronts: 100 buildings around Phsar Thmei, Monivong and Norodom carry their own street photos (Mapillary, kaart_2, CC BY-SA 4.0; see `phnom-penh/data/CREDITS.md`), with heights measured from the rooflines.
+- Traffic and people: vehicles keep lanes, stop at red lights and give way; people wait at the kerb and cross in gaps.
 - Vehicles: the main app's car models, plus remorks, white three-wheelers and motorbikes modelled from openly licensed photos on Wikimedia Commons. No Google Street View content is used.
 - Estimated: most building heights (1,001 are mapped), windows, shop signs and trees.
 
