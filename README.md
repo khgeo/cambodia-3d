@@ -7,8 +7,9 @@ Pick any area in Cambodia on a satellite map and turn it into a 3D scene. The sc
 ![A village below a forested hill as a 3D scene: terrain, trees, sugar palms, houses, roads and power lines](docs/screenshots/hero.jpg)
 
 ## Phnom Penh in 3D
-**[khgeo.github.io/cambodia-3d/phnom-penh](https://khgeo.github.io/cambodia-3d/phnom-penh/)** is a ready-made city: about 33,000 mapped buildings, the rivers and bridges, hand-built landmarks (Royal Palace, Silver Pagoda, National Museum, Wat Phnom, Independence Monument, Central Market, Olympic Stadium, Vattanac) and 48 pagodas. Fly over it, search in Khmer or English, take the guided tour, or ride a remork through the streets by day, dusk, night or rain.
+**[khgeo.github.io/cambodia-3d/phnom-penh](https://khgeo.github.io/cambodia-3d/phnom-penh/)** is a ready-made city: about 146,000 buildings, the rivers and bridges, hand-built landmarks (Royal Palace, Silver Pagoda, National Museum, Wat Phnom, Independence Monument, Central Market, Olympic Stadium, Vattanac) and 48 pagodas. Fly over it, search in Khmer or English, take the guided tour, or ride a remork through the streets by day, dusk, night or rain.
 
+- Buildings: about 33,000 from OpenStreetMap. Blocks that OpenStreetMap has not mapped yet are filled with about 113,000 footprints from Overture Maps, December 2026 (Google Open Buildings and Microsoft). These come without heights, so their heights are estimated from footprint size and distance from the centre.
 - Data: OpenStreetMap from this repository's tiles, baked by `phnom-penh/tools/bake.py`; ground imagery from Esri, loaded live.
 - Real building fronts: 100 buildings around Phsar Thmei, Monivong and Norodom carry their own street photos (Mapillary, kaart_2, CC BY-SA 4.0; see `phnom-penh/data/CREDITS.md`), with heights measured from the rooflines.
 - Traffic and people: vehicles keep lanes, stop at red lights and give way; people wait at the kerb and cross in gaps.

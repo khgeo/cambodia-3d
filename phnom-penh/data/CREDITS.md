@@ -7,3 +7,10 @@
 - Changes: each front was flattened from the panorama onto its OpenStreetMap footprint, cropped, brightened, and the sky above the roofline was filled in. Building heights were measured from the rooflines.
 
 Shop names and logos are part of the street as photographed and belong to their owners.
+
+## Extra building footprints (`open.bin`)
+
+- Source: Overture Maps Foundation, buildings theme, release 2026-12-16.0 (https://overturemaps.org)
+- Google Open Buildings, CC BY 4.0 (https://sites.research.google/open-buildings/)
+- Microsoft Global ML Building Footprints, ODbL (https://github.com/microsoft/GlobalMLBuildingFootprints)
+- Changes: footprints that overlap OpenStreetMap buildings, streets or water were removed, along with those under 30 square metres. Each remaining footprint was simplified to a rectangle. Heights are estimated, not measured.

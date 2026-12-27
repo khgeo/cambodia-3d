@@ -1,6 +1,6 @@
 // People: jointed bodies (hips, knees, shoulders, elbows) animated on the GPU, with their own clothes, skin and pose.
 import * as THREE from 'three';
-import { U } from './core.js?v=9';
+import { U } from './core.js?v=10';
 // slots: 0 fixed colour, 1 shirt, 2 trousers, 3 skin, 4 hair. joints: 0 trunk, 1/2 left thigh/shin, 3/4 right, 5/6 left arm, 7/8 right, 9 head
 class Body { constructor() { this.p = []; this.n = []; this.c = []; this.j = []; }
   add(g, slot, joint, col = 0xffffff) { g = g.index ? g.toNonIndexed() : g; const P = g.attributes.position, N = g.attributes.normal, k = new THREE.Color(col); for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.c.push(k.r, k.g, k.b); this.j.push(slot, joint); } return this; }
