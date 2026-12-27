@@ -1,6 +1,6 @@
 // Satellite ground, river banks, moving water and the countryside out to the horizon.
 import * as THREE from 'three';
-import { U, dec, NOISE, PHONE, clamp } from './core.js';
+import { U, dec, NOISE, PHONE, clamp } from './core.js?v=2';
 const ESRI = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 const tx = (lon, z) => (lon + 180) / 360 * 2 ** z, ty = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z;
 function img(u) { return new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; const t = setTimeout(() => r(null), 12000); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); r(null); }; i.src = u; }); }
@@ -34,7 +34,9 @@ export function makeGround(L, scene, renderer) {
         float lum = dot(c, vec3(.3,.6,.1)), green = smoothstep(.0, .035, c.g - max(c.r, c.b) + .004);
         c = mix(vec3(lum), c, 1.18) * 1.12;
         // close up, the photo gives way to paving, soil and grass in its own colour
-        float d = distance(cameraPosition, vW), k = 1. - smoothstep(40., 260., d);
+        float d = distance(cameraPosition, vW); float roofs = (1. - green) * (1. - smoothstep(700., 3800., d)); // roof colours in the photo would stain the ground beside the 3D buildings
+        c = mix(c, mix(vec3(lum), vec3(.34, .32, .285), .6), roofs * .85); c = mix(c, c * 1.35 + vec3(.012, .022, .004), green * (1. - smoothstep(.02, .16, lum)));
+        float k = 1. - smoothstep(40., 260., d);
         if (k > 0.) { float n = fbm(vW.xz * .35), f = vn(vW.xz * 6.); vec3 pave = mix(vec3(.30,.285,.26), vec3(.42,.40,.37), n) * (.86 + .22 * f); vec2 g = abs(fract(vW.xz * .5) - .5); pave *= 1. - .12 * smoothstep(.47, .49, max(g.x, g.y));
           vec3 lawn = mix(vec3(.085,.125,.04), vec3(.16,.19,.075), n) * (.7 + .6 * f); c = mix(c, mix(mix(pave, vec3(lum) * vec3(1.05, 1., .92), .3), lawn, green), k * .82); }
         c *= mix(1., .62, uWet); diffuseColor.rgb = c;`)

@@ -1,7 +1,7 @@
 // Sun, sky, clouds, night and rain.
 import * as THREE from 'three';
 import { makeCloudDome } from '../../js/skyclouds.js';
-import { U, PHONE, lerp } from './core.js';
+import { U, PHONE, lerp } from './core.js?v=2';
 const T = { // sun height, bearing, sun colour, sun power, sky light, zenith, horizon, exposure
   day: [50, 128, 0xfff1dc, 3.5, 1.0, 0x3f78bd, 0xc6d9e6, .92, 0], dusk: [9, 283, 0xffa45c, 3.1, .72, 0x41578f, 0xf0b98c, .98, .38], night: [38, 210, 0x9db6ea, .5, .62, 0x0a1126, 0x1d2438, 1.15, 1] };
 export function makeSky(scene, renderer, cam) {

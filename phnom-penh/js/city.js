@@ -1,7 +1,7 @@
 // 33,000 mapped footprints raised into shophouses, villas, condos and towers. Windows, balconies, shutters and
 // shop fronts are drawn in the shader; round the viewer real balconies, awnings, Khmer signs, tanks and wires are added.
 import * as THREE from 'three';
-import { U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js';
+import { U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=2';
 const WALL = [0xe9dcc0, 0xf0e8d6, 0xe3cfa2, 0xd8d3c8, 0xefe3c8, 0xd9c79d, 0xe8e5de, 0xcfd3cd, 0xe5c9a8, 0xd3dcdb, 0xf2ecdf, 0xc9beaa, 0xe6d3bd, 0xbfcfc4].map(rgb);
 const ROOF = [0x8c4a36, 0x9b5a41, 0x7a4636, 0x54728f, 0x5b7f6d, 0x9b9b95, 0xb3aea2, 0x80786c, 0x6d8ea6, 0xa39a88].map(rgb);
 const TOWER = [0x9fb4c2, 0xb9c4c7, 0xcfcabd, 0xddd7ca, 0xa9b8b2, 0xe5e1d6].map(rgb);
@@ -97,7 +97,7 @@ export function makeStreet(scene, city, roads) {
     for (const b of city.grid.near(x0 + CS / 2, z0 + CS / 2, CS / 2)) { if (seen.has(b) || !inC(b.cx, b.cz)) continue; seen.add(b); if (b.front < 0 || b.royal || (b.st !== 0 && b.st !== 5) || b.h > 26) continue;
       const R = rng(b.s * 1e9 | 0), p = b.ring[b.front], q = b.ring[(b.front + 1) % b.ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 2.6) continue; const tx = (q[0] - p[0]) / l, tz = (q[1] - p[1]) / l, nx = -tz, nz = tx, P = (u, o, y) => [p[0] + tx * u + nx * o, y, p[1] + tz * u + nz * o];
       const slab = (u0, u1, o0, o1, ya, yb, k) => { const d = shade(k, .75); B.quad(P(u0, o1, ya), P(u1, o1, ya), P(u1, o1, yb), P(u0, o1, yb), k); B.quad(P(u0, o1, yb), P(u1, o1, yb), P(u1, o0, yb), P(u0, o0, yb), k); B.quad(P(u0, o0, ya), P(u1, o0, ya), P(u1, o1, ya), P(u0, o1, ya), d); B.quad(P(u0, o0, ya), P(u0, o1, ya), P(u0, o1, yb), P(u0, o0, yb), d); B.quad(P(u1, o1, ya), P(u1, o0, ya), P(u1, o0, yb), P(u1, o1, yb), d); };
-      const room = clamp((b.fd ?? 6) - 1.2, .5, 3); if (b.st === 5) { if (b.fd > 4 && l > 4) { const k = rgb([0xe4dcc8, 0xcdb98f, 0xb9c7bd, 0xd9cdbd][R() * 4 | 0]), o = Math.min(b.fd - 2.6, 5); if (o > 1.5) { slab(0, l * .55, o, o + .18, 0, 2, k); slab(l * .55, l * .95, o, o + .1, .1, 2.2, rgb([0x2c3a3f, 0x4c6b4d, 0x7a2f2a, 0x1f3f6b][R() * 4 | 0])); } } continue; }
+      const room = clamp((b.fd ?? 6) - 1.2, .5, 3); if (b.st === 5) { if (b.fd > 4 && l > 4) { const k = rgb([0xe4dcc8, 0xcdb98f, 0xb9c7bd, 0xd9cdbd][R() * 4 | 0]), o = Math.min(b.fd - 2.6, 5); if (o > 1.5) { slab(0, l * .55, o, o + .18, 0, 1.6, k); slab(l * .55, l * .95, o, o + .1, .1, 1.7, rgb([0x2c3a3f, 0x4c6b4d, 0x7a2f2a, 0x1f3f6b][R() * 4 | 0])); } } continue; }
       const nb = Math.max(1, Math.round(l / 4)), bw = l / nb, fl = Math.max(1, Math.round(b.h / 3.35)), fh = b.h / fl;
       for (let k = 0; k < nb; k++) { const a = k * bw, e = a + bw, rl = RAIL[R() * 4 | 0], dep = Math.min(1.15, room);
         if (R() < .72) { const w = AWN[R() * 6 | 0], ad = Math.min(1.4 + R(), room + .6); B.quad(P(a, .05, fh * .93), P(e, .05, fh * .93), P(e, ad, fh * .78), P(a, ad, fh * .78), w); B.quad(P(a, ad, fh * .78), P(e, ad, fh * .78), P(e, ad, fh * .7), P(a, ad, fh * .7), shade(w, .85)); }
