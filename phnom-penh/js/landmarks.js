@@ -1,6 +1,6 @@
 // Hand-built landmarks and a pagoda kit: concave Khmer roofs in tiers, chofa horns, spires, stupas.
 import * as THREE from 'three';
-import { U, Builder, rgb, shade, clamp, dec, NOISE } from './core.js?v=5';
+import { U, Builder, rgb, shade, clamp, dec, NOISE } from './core.js?v=6';
 const K = { gold: rgb(0xd9a93a), goldD: rgb(0xb07d22), cream: rgb(0xf0e3c0), white: rgb(0xece7da), yellow: rgb(0xe9c469), red: rgb(0x8e3327), terra: rgb(0x8a4a3a), green: rgb(0x3f6f4a), orange: rgb(0xb9793c), rim: rgb(0x5f7a62), skirt: rgb(0x8d6f4e), turq: rgb(0x8fc4bd), stone: rgb(0xa9a294), sand: rgb(0x8c5a4a), grey: rgb(0x8d8a83), dark: rgb(0x2b2a2a), glass: rgb(0x4d6b7c), wood: rgb(0x5c3423), lawn: rgb(0x5f7f3a), bronze: rgb(0x6a4c2a), blue: rgb(0x31567c) };
 // one gabled tier: concave slopes, gold gable, horns
 function gable(B, L, W, H, y, tile, trim, horns = true) { const n = 6, f = t => H * Math.pow(t, 1.45), w = t => W / 2 * (1 - t), l2 = L / 2, edge = shade(trim, .9);
