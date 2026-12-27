@@ -6,6 +6,12 @@ Pick any area in Cambodia on a satellite map and turn it into a 3D scene. The sc
 
 ![A village below a forested hill as a 3D scene: terrain, trees, sugar palms, houses, roads and power lines](docs/screenshots/hero.jpg)
 
+## Phnom Penh in 3D
+**[khgeo.github.io/cambodia-3d/phnom-penh](https://khgeo.github.io/cambodia-3d/phnom-penh/)** is a ready-made city: about 33,000 mapped buildings, the rivers and bridges, hand-built landmarks (Royal Palace, Silver Pagoda, National Museum, Wat Phnom, Independence Monument, Central Market, Olympic Stadium, Vattanac) and 48 pagodas. Fly over it, search in Khmer or English, take the guided tour, or ride a remork through the streets by day, dusk, night or rain.
+
+- Data: OpenStreetMap from this repository's tiles, baked by `phnom-penh/tools/bake.py`; ground imagery from Esri, loaded live.
+- Estimated: most building heights (1,001 are mapped), windows, shop signs and trees.
+
 ## How it works
 - **2D map (whole country):** MapLibre with Esri World Imagery or Google satellite. Main roads come from `data/overview_roads.geojson` (3 MB). When you zoom in past z12.5, only the z13 OSM tiles in view are loaded.
 - **Area of interest:** tap to place a 0.5–4 km square, draw a box, or search a place. The URL hash (`#aoi=w,s,e,n`) makes an area shareable.

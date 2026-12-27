@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Phnom Penh in 3D</title>
+<meta name="description" content="Phnom Penh in 3D: 33,000 buildings, the rivers, the Royal Palace and 48 pagodas. See it from above, then ride a remork through its streets.">
+<meta name="theme-color" content="#17211d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2317211d'/><path d='M16 4l2 7 5 4-2 3 4 4-2 5H9l-2-5 4-4-2-3 5-4z' fill='%23e3b552'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Moul&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body class="intro">
+<canvas id="c" tabindex="0" aria-label="3D map of Phnom Penh"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header id="top"><button id="brand" class="brand"></button>
+  <div class="seg" id="mode"><button data-m="map"></button><button data-m="ride"></button></div>
+  <div class="tools"><button id="bt" class="ic"></button><button id="bw" class="ic"></button><button id="bl" class="ic tx"></button><button id="bi" class="ic"></button></div></header>
+<section id="intro"><h1 id="t1"></h1><p id="t2"></p><div id="go" hidden><button class="pri" data-g="tour"></button><button data-g="map"></button><button data-g="ride"></button></div><div id="load"><i></i></div><small id="ls"></small></section>
+<nav id="find"><div id="chips"></div><div id="res" hidden></div></nav>
+<aside id="card" hidden></aside>
+<div id="cap" hidden></div>
+<div id="nav"><button id="nf"></button><div><button id="zi">+</button><button id="zo">−</button><button id="nn"></button><button id="nt"></button></div></div>
+<div id="hud"><canvas id="mini" width="236" height="236"></canvas><div><b id="hs"></b><span id="hc"></span></div></div><div id="spd"><b>0</b> km/h</div>
+<div id="hint" hidden></div>
+<div id="stick" class="touch"><i></i></div><div id="ped" class="touch"><button data-k="down">■</button><button data-k="up">▲</button></div>
+<div id="rtools"><button id="rv" class="ic"></button><button id="rr" class="ic"></button></div>
+<dialog id="about"></dialog>
+<footer id="attr"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, imagery Esri, Maxar, Earthstar Geographics</footer>
+<script type="module" src="js/main.js?v=1"></script>
+</body></html>
