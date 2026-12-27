@@ -1,6 +1,6 @@
 // Satellite ground, river banks, moving water and the countryside out to the horizon.
 import * as THREE from 'three';
-import { U, dec, NOISE, PHONE, clamp } from './core.js?v=15';
+import { U, dec, NOISE, PHONE, clamp } from './core.js?v=16';
 const ESRI = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 const tx = (lon, z) => (lon + 180) / 360 * 2 ** z, ty = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z;
 function img(u) { return new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; const t = setTimeout(() => r(null), 12000); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); r(null); }; i.src = u; }); }
@@ -44,11 +44,11 @@ export function makeGround(L, scene, renderer) {
   };
   const flat = polys => { const p = [], ix = []; for (const poly of polys) { const V = r => r.map(q => new THREE.Vector2(q[0], q[1])), c = V(dec(poly[0])), h = poly.slice(1).map(r => V(dec(r))), o = p.length / 3; for (const r of [c, ...h]) for (const q of r) p.push(q.x, 0, q.y); const all = [c, ...h].flat(); for (const [a, b, d] of THREE.ShapeUtils.triangulateShape(c, h)) { const A = all[a], B = all[b], D = all[d], s = (B.x - A.x) * (D.y - A.y) - (B.y - A.y) * (D.x - A.x); s > 0 ? ix.push(o + a, o + d, o + b) : ix.push(o + a, o + b, o + d); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(ix); return g; };
-  const land = new THREE.Mesh(flat(L.g), mat); land.receiveShadow = true; land.renderOrder = -5; scene.add(land);
+  const land = new THREE.Mesh(flat(L.g), mat); land.receiveShadow = true; land.renderOrder = 3; scene.add(land);
   // far countryside: a frame round the city
   const sh = new THREE.Shape([[-F, -F], [F, -F], [F, F], [-F, F]].map(p => new THREE.Vector2(...p))); sh.holes.push(new THREE.Path([[X0, Z0], [X0, Z1], [X1, Z1], [X1, Z0]].map(p => new THREE.Vector2(...p))));
   const fg2 = new THREE.ShapeGeometry(sh), fp = fg2.attributes.position, uv = new Float32Array(fp.count * 2); for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), z = fp.getY(i); fp.setXYZ(i, x, -0.2, z); uv[i * 2] = (x + F) / (2 * F); uv[i * 2 + 1] = (z + F) / (2 * F); fg2.attributes.normal.setXYZ(i, 0, 1, 0); }
-  { const ix = fg2.index.array; for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } } fg2.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); const far = new THREE.Mesh(fg2, new THREE.MeshStandardMaterial({ map: farT, roughness: 1, color: 0xffffff })); far.renderOrder = -6; scene.add(far);
+  { const ix = fg2.index.array; for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } } fg2.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); const far = new THREE.Mesh(fg2, new THREE.MeshStandardMaterial({ map: farT, roughness: 1, color: 0xffffff })); far.renderOrder = 5; scene.add(far);
   // banks: stone slopes down to the water
   const bp = [], WY = -2.6, on = (a, b) => (Math.abs(a[0] - b[0]) < 1 && (Math.abs(a[0] - X0) < 1 || Math.abs(a[0] - X1) < 1)) || (Math.abs(a[1] - b[1]) < 1 && (Math.abs(a[1] - Z0) < 1 || Math.abs(a[1] - Z1) < 1));
   for (const w of L.w) w.forEach((r0, k) => { let r = dec(r0); let A = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; A += p[0] * q[1] - q[0] * p[1]; } if ((A > 0) !== (k === 0)) r = r.reverse(); // water on the same side for shores and islands
@@ -68,7 +68,7 @@ export function makeGround(L, scene, renderer) {
         if (uNight > .3) { float az = atan(-V.x, -V.z), lo = 1. - smoothstep(.0, .3, R.y); float st = pow(vn(vec2(az * 90., 3.)), 5.) * 1.5 + pow(vn(vec2(az * 260., 9.)), 6.) * 1.2; vec3 lc = mix(vec3(1., .62, .28), vec3(.7, .85, 1.), step(.78, vn(vec2(az * 90., 40.)))); sky += lc * st * lo * (.35 + .65 * vn(vec2(az * 400., d * .25 + uTime * .8))) * uNight * .9; }
         vec3 c = mix(silt * mix(1., .1, uNight), sky, clamp(f + .1, 0., 1.)); c += vec3(1., .9, .7) * pow(max(dot(R, uSun), 0.), 380.) * 5. * (1. - uNight);
         gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` }));
-  Object.assign(water.material.uniforms, { uTime: U.time, uNight: U.night, uSun: U.sun }); water.renderOrder = -4; scene.add(water);
+  Object.assign(water.material.uniforms, { uTime: U.time, uNight: U.night, uSun: U.sun }); water.renderOrder = 4; scene.add(water);
   const G = { land, water, frame: L.frame, canvas: bc, px: null, S, X0, Z0, bw, ok: 0,
     async load(prog) {
       G.ok = await mosaic(bc, bg, L.frame, 15, () => { baseT.needsUpdate = true; }, (n, t) => { if (t) G.total = t; prog && prog(n / G.total); });
