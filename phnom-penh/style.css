@@ -32,3 +32,4 @@ dialog{background:var(--ink);color:var(--paper);border:1px solid var(--line);bor
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .tour #find,.tour #nav{display:none}
 @media(max-width:640px){#nav{bottom:64px}#spd{bottom:78px}#hc{display:block;max-width:58vw}}
+@media(max-width:640px){#hint{top:92px}#find{bottom:28px}#nav{bottom:72px}#hud{bottom:30px}#attr{line-height:1.2;max-width:calc(100vw - 20px)}}
