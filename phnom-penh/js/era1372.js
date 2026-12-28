@@ -1,8 +1,8 @@
 // The same ground about 650 years ago, as the legend of Daun Penh tells it: flood season, forest, a low hill, a village on stilts and the river.
 import * as THREE from 'three';
-import { U, NOISE, PHONE, Builder, Grid, rng, rgb, clamp, lerp, hash } from './core.js?v=58';
-import { crowd } from './human.js?v=58';
-import { makePuffs } from './puffs.js?v=58';
+import { U, NOISE, PHONE, Builder, Grid, rng, rgb, clamp, lerp, hash } from './core.js?v=59';
+import { crowd } from './human.js?v=59';
+import { makePuffs } from './puffs.js?v=59';
 export function makeEra1372(scene, { plan, kit, hill }) {
   const R = rng(1372), G = new THREE.Group(), [HX, HZ] = hill, prop = new Grid(8), hit = (x, z, r) => prop.add(x, z, [x, z, r]); G.name = 'era1372'; scene.add(G);
   let s0 = 0, bd = 1e9; for (let s = 0; s < plan.len; s += 4) { const q = plan.at(s, 0), d = Math.hypot(q.x - 214, q.z + 1531); if (d < bd) { bd = d; s0 = s; } } const Q0 = plan.at(s0, 0), N = [-Q0.tz, Q0.tx], shore = (x, z) => (x - Q0.x) * N[0] + (z - Q0.z) * N[1] + 5 * Math.sin(((x - Q0.x) * Q0.tx + (z - Q0.z) * Q0.tz) * .031), along = (o, u) => [Q0.x + N[0] * o + Q0.tx * u, Q0.z + N[1] * o + Q0.tz * u];

@@ -1,9 +1,9 @@
 // Traffic and people who look out for each other. Vehicles keep lanes, stop at red lights, give way at crossings and
 // brake for anyone in front. People keep to the pavement, step round parked bikes, wait at the kerb and cross in gaps.
 import * as THREE from 'three';
-import { trafficKit } from './vehicles.js?v=58';
-import { crowd, KINDS } from './human.js?v=58';
-import { lite, U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=58';
+import { trafficKit } from './vehicles.js?v=59';
+import { crowd, KINDS } from './human.js?v=59';
+import { lite, U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=59';
 const HALF = Math.PI / 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function makeTraffic(scene, roads, city, street) {
   const Q = PHONE ? .5 : 1, A = [], R = rng(11), M = new THREE.Matrix4(), C = new THREE.Color(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sets = [];
