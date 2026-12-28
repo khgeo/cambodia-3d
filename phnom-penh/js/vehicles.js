@@ -2,7 +2,7 @@
 // with black hoods, underbone motorbikes. Cars are the real models of the main app (Comrade1280, CC BY 4.0).
 import * as THREE from 'three';
 import { loadCarPack } from '../../js/carpack.js';
-import { Builder, rgb, shade, PHONE } from './core.js?v=56';
+import { Builder, rgb, shade, PHONE } from './core.js?v=57';
 THREE.DefaultLoadingManager.setURLModifier(u => u.startsWith('models/') ? '../' + u : u); // the shared loader's paths start at the site root
 const vmat = (r = .42, m = .12) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, metalness: m, side: THREE.DoubleSide });
 const BL = rgb(0x17181a), CH = rgb(0xc3c7cb), SK = rgb(0x9b6848), GL = rgb(0x1c262c), RED = rgb(0xb01418), AMB = rgb(0xd97a16), LIT = rgb(0xfff2cf);
