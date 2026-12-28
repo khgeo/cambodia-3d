@@ -1,6 +1,6 @@
 // Hand-built landmarks and a pagoda kit: concave Khmer roofs in tiers, chofa horns, spires, stupas.
 import * as THREE from 'three';
-import { inRing, U, Builder, rgb, shade as shade0, clamp, dec, NOISE } from './core.js?v=24';
+import { inRing, U, Builder, rgb, shade as shade0, clamp, dec, NOISE } from './core.js?v=25';
 // a colour can carry a surface: 1 roof tiles, 2 pierced lattice, 3 carved gold, 4 stone courses, 5 grass, 6 louvres
 export const shade = (c, k) => { const o = shade0(c, k); o.k = c.k; return o; }, surf = (c, k) => { const o = [...c]; o.k = k; return o; };
 export class LB extends Builder { constructor() { super(); this.s = []; } v(x, y, z, c) { super.v(x, y, z, c); this.s.push(c.k || 0); } build(soft) { const g = super.build(soft); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(this.s), 1)); return g; } }
@@ -232,7 +232,7 @@ const TH = 32 * Math.PI / 180, FC = [748.3, -44.8], FH = [660, -170], wd = (f, x
 const WALL = [[675, -372], [720, -290], [870, -11], [713, 64.3]], WD = [.4735, .8808], strip4 = (o0, o1, t0, t1) => [[t0, o0], [t1, o0], [t1, o1], [t0, o1]].map(([t, o]) => [720 + WD[0] * t + WD[1] * o, -290 + WD[1] * t - WD[0] * o]);
 export const COURT = box4(FC, -86, 86, -67, 67), MUSC = [[418, -386], [452, -400], [464, -370], [430, -356]];
 const ring8 = (x, z, a) => Array.from({ length: 24 }, (_, i) => [x + a * Math.cos(i * Math.PI / 12), z + a * Math.sin(i * Math.PI / 12)]);
-export const CLEAR = [ring8(348.6, 617.1, 60), [[412, 596], [574, 593], [574, 627], [412, 629]], COURT, MUSC, box4(FH, -76, 76, -58, 12), box4(FH, -62, 74, 8, 73), box4(FH, 72, 102, 68, 82), box4(FH, 88, 102, 8, 80), box4(FH, -128, -78, -134, -64), box4(FH, -4, 36, -192, -166), box4(FC, -30, 70, 67, 86), strip4(-1, 10, 8, 317)];
+export const CLEAR = [ring8(348.6, 617.1, 60), ring8(290.7, 632.9, 9), ring8(406.5, 601.3, 9), [[412, 596], [574, 593], [574, 627], [412, 629]], COURT, MUSC, box4(FH, -76, 76, -58, 12), box4(FH, -62, 74, 8, 73), box4(FH, 72, 102, 68, 82), box4(FH, 88, 102, 8, 80), box4(FH, -128, -78, -134, -64), box4(FH, -4, 36, -192, -166), box4(FC, -30, 70, 67, 86), strip4(-1, 10, 8, 317)];
 // inside these boxes the palace has its own paving: map streets and lawns are not drawn there
 const OWN = [[FC, 0, 0, 81, 62], [FH, 30.5, 6, 44.5, 66], [FH, -32.5, 46, 19.5, 34], [FH, -19.5, -26, 27.5, 29], [[550, 610.5], 0, 0, 22, 13.4, 0], [[-198.5, -1564.4], 80, 4.5, 11, 12, .15]];
 export const ownGround = (x, z) => OWN.some(([f, cx, cz, a, b, th = TH]) => { const dx = x - f[0], dz = z - f[1]; return Math.abs(dx * Math.cos(th) - dz * Math.sin(th) - cx) < a && Math.abs(dx * Math.sin(th) + dz * Math.cos(th) - cz) < b; });
