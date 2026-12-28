@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
-import { U, PHONE, clamp, lerp, smooth, dec, inRing } from './core.js?v=18';
-import { makeGround } from './ground.js?v=18';
-import { makeRoads } from './roads.js?v=18';
-import { ROUND, makeCity, makeStreet, openBuildings } from './city.js?v=18';
-import { makeTrees } from './trees.js?v=18';
-import { makeLandmarks, KEEP } from './landmarks.js?v=18';
-import { makeRide } from './ride.js?v=18';
-import { makeTraffic } from './traffic.js?v=18';
-import { loadPeople } from './human.js?v=18';
-import { planRiver, makeRiver } from './river.js?v=18';
-import { makeLights } from './lights.js?v=18';
-import { makeSky } from './sky.js?v=18';
+import { U, PHONE, clamp, lerp, smooth, dec, inRing } from './core.js?v=19';
+import { makeGround } from './ground.js?v=19';
+import { makeRoads } from './roads.js?v=19';
+import { ROUND, makeCity, makeStreet, openBuildings } from './city.js?v=19';
+import { makeTrees } from './trees.js?v=19';
+import { makeLandmarks, KEEP } from './landmarks.js?v=19';
+import { makeRide } from './ride.js?v=19';
+import { makeTraffic } from './traffic.js?v=19';
+import { loadPeople } from './human.js?v=19';
+import { planRiver, makeRiver } from './river.js?v=19';
+import { makeLights } from './lights.js?v=19';
+import { makeSky } from './sky.js?v=19';
 const $ = s => document.querySelector(s), I = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const IC = { map: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/>', ride: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6M4 7h12l3 7M7 7v7"/>', day: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>', dusk: '<path d="M3 18h18M6 14a6 6 0 0 1 12 0M12 4v2M4.5 8 6 9.2M19.5 8 18 9.2"/>', night: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>', rain: '<path d="M7 15a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.500 8.500 3.300 3.300 0 0 1 17 15M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>', info: '<path d="M4 7h16M4 12h16M4 17h16"/>', fold: '<path d="m6 9 6 6 6-6"/>', north: '<path d="M12 3 7 20l5-4 5 4z"/>', tilt: '<path d="M4 17 9 8h11l-5 9z"/>', horn: '<path d="M4 10v4h3l6 4V6l-6 4H4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', back: '<path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4h4"/>' };
 const TX = {
@@ -42,7 +42,7 @@ function go(p) { if (mode !== 'map') setMode('map'); const h = p.h || 15, v = vi
 const LB = $('#labels'), _v = new THREE.Vector3();
 function addLabel(o) { const e = document.createElement('div'); e.className = 'lb ' + o.k; o.el = e; e.textContent = o.txt(); if (o.p) e.onclick = () => go(o.p); LB.append(e); items.push(o); }
 function labels() { const W = innerWidth, H = innerHeight, street = mode === 'ride', boxes = [], ht = cam.position.y, D = cam.position.distanceTo(ctl.target); if (mode === 'tour' || mode === 'intro') { for (const l of items) if (l.on) { l.on = 0; l.el.classList.remove('on'); } return; }
-  boxes.push([0, 0, W, 46]); if (street) boxes.push([W - 92, 0, W, 92]); const near = []; for (const l of items) { const dx = l.x - (street ? RI.x : cam.position.x), dz = l.z - (street ? RI.z : cam.position.z); l.d = Math.hypot(dx, dz); let vis; if (street) vis = l.p && l.d < (l.k.includes('wat') ? 220 : 650) && l.d > 18; else if (l.k.includes('khan')) vis = D > 2900; else if (l.k.includes('str')) vis = D < 2300 && D > 330 && l.d < 3200; else if (l.k.includes('area')) vis = D <= 2900 && D > 700 && l.d < 4200; else if (l.k.includes('wat')) vis = D < 1500 && l.d < 1700; else vis = l.d < 9000 && (l.rank < 4 || D < 3000); if (!vis) { if (l.on) { l.on = 0; l.el.classList.remove('on'); } continue; } near.push(l); }
+  boxes.push([0, 0, W, 46]); if (street) boxes.push([W - 92, 0, W, 92]); const near = []; for (const l of items) { const dx = l.x - (street ? RI.x : cam.position.x), dz = l.z - (street ? RI.z : cam.position.z); l.d = Math.hypot(dx, dz); let vis; if (street) vis = l.p && l.d < (l.k.includes('wat') ? 220 : 650) && l.d > 18; else if (l.k.includes('khan')) vis = D > 2900; else if (l.k.includes('str')) vis = D < 2300 && D > 330 && l.d < 3200; else if (l.k.includes('area')) vis = D <= 2900 && D > 700 && l.d < 4200; else if (l.k.includes('wat')) vis = D < 1500 && l.d < Math.min(1700, 300 + ht * 8); else vis = l.d < Math.min(9000, 500 + ht * 14) && (l.rank < 4 || D < 3000); if (!vis) { if (l.on) { l.on = 0; l.el.classList.remove('on'); } continue; } near.push(l); }
   near.sort((a, b) => a.rank - b.rank || a.d - b.d); let n = 0; for (const l of near) { _v.set(l.x, l.y, l.z).project(cam); let ok = _v.z < 1 && Math.abs(_v.x) < .98 && Math.abs(_v.y) < .97 && n < (street ? 5 : PHONE ? 16 : 34); if (ok) { if (!l.w) { l.w = l.el.offsetWidth; l.hh = l.el.offsetHeight; } if (street) { const s = l.txt() + ', ' + (l.d < 1000 ? Math.round(l.d / 10) * 10 + ' m' : ''); if (l.s !== s) { l.s = l.el.textContent = s; l.w = l.el.offsetWidth; } } else if (l.s) { l.s = null; l.el.textContent = l.txt(); l.w = l.el.offsetWidth; } const pin = l.k.includes('pin'), x = (_v.x + 1) / 2 * W - l.w / 2, y = (1 - _v.y) / 2 * H - l.hh - (pin ? 12 : 0), b = [x - 5, y - 3, x + l.w + 5, y + l.hh + (pin ? 9 : 3)]; if (street && y < 46) ok = false; if (ok) ok = !boxes.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); if (ok) { boxes.push(b); l.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; n++; } } if (ok !== !!l.on) { l.on = ok; l.el.classList.toggle('on', ok); } } }
 
 /* ---------- modes ---------- */
@@ -100,4 +100,4 @@ function frame(dt) { U.time.value += dt; U.cam.value.copy(cam.position); fr++;
   if (RI) { const low = street || (y < 230 && D < 700); ST.update(street ? fx : lerp(fx, cam.position.x, .3), street ? fz : lerp(fz, cam.position.z, .3), low); TR.update(cam.position.x, cam.position.z, y); if (RVR) RVR.update(dt, street ? fx : lerp(fx, cam.position.x, .5), street ? fz : lerp(fz, cam.position.z, .5), y); LTS.update(innerHeight * DPR, cam.fov); if (fr % 10 === 1) RD.detail(cam.position.x, cam.position.z, y); const tv = street || D < 900; TF.vis(tv); if (tv) TF.update(dt, fx, fz, street ? RI : null); if (fr % 20 === 0) G.near(street ? fx : lerp(fx, cam.position.x, .25), street ? fz : lerp(fz, cam.position.z, .25), y); }
   cam.near = street ? .25 : clamp(y * .035, .6, 40); cam.far = 50000; cam.updateProjectionMatrix(); const ext = street ? (PHONE ? 70 : 100) : clamp(D * .85, 160, 2300); let ex = street ? ext : Math.pow(1.35, Math.ceil(Math.log(ext) / Math.log(1.35))); const sx = street ? fx + Math.sin(RI.a) * ext * .55 : lerp(fx, cam.position.x, .12), sz = street ? fz + Math.cos(RI.a) * ext * .55 : lerp(fz, cam.position.z, .12); sky.update(sx, sz, ex, street); const moved = Math.abs(lsp.x - sx) + Math.abs(lsp.y - sz) > ex * .06 || lsp.z !== ex; if ((street && fr % 2 === 0) || (!street && moved) || dirty || (D < 900 && fr % 3 === 0) || fr % 90 === 0) { renderer.shadowMap.needsUpdate = true; lsp.set(sx, sz, ex); dirty = 0; }
   renderer.render(scene, cam); if (PL && items.length && fr % 2 === 0) labels(); if (street && fr % 5 === 0) { mini(); $('#spd b').textContent = Math.round(Math.abs(RI.v) * 3.6); } }
-let run = !/[?&]still/.test(location.search); function loop() { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); if (run) { if (now - last > 34 && mode !== 'intro') slow++; else slow = Math.max(0, slow - 1); if (slow > 70 && DPR > .8) { DPR = Math.max(.8, DPR * .82); renderer.setPixelRatio(DPR); size(); slow = 0; } last = now; frame(dt); requestAnimationFrame(loop); } }
+const avg = { t: 0, n: 0 }; let run = !/[?&]still/.test(location.search); function loop() { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); if (run) { if (now - last > 34 && mode !== 'intro') slow++; else slow = Math.max(0, slow - 1); if (slow > 70 && DPR > .8) { DPR = Math.max(.8, DPR * .82); renderer.setPixelRatio(DPR); size(); slow = 0; } if (now - last < 120 && mode !== 'intro') { avg.t += now - last; if (++avg.n >= 100) { const ms = avg.t / avg.n; avg.t = avg.n = 0; if (ms > 21 && DPR > 1.2) { DPR = Math.max(1.2, DPR * .88); renderer.setPixelRatio(DPR); size(); } } } last = now; frame(dt); requestAnimationFrame(loop); } }
