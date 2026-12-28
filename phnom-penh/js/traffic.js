@@ -1,9 +1,9 @@
 // Traffic and people who look out for each other. Vehicles keep lanes, stop at red lights, give way at crossings and
 // brake for anyone in front. People keep to the pavement, step round parked bikes, wait at the kerb and cross in gaps.
 import * as THREE from 'three';
-import { trafficKit } from './vehicles.js?v=41';
-import { crowd, KINDS } from './human.js?v=41';
-import { lite, U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=41';
+import { trafficKit } from './vehicles.js?v=42';
+import { crowd, KINDS } from './human.js?v=42';
+import { lite, U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=42';
 const HALF = Math.PI / 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function makeTraffic(scene, roads, city, street) {
   const Q = PHONE ? .5 : 1, A = [], R = rng(11), M = new THREE.Matrix4(), C = new THREE.Color(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sets = [];
@@ -23,7 +23,7 @@ export function makeTraffic(scene, roads, city, street) {
 
   /* people */
   const PN = PHONE ? 30 : 84, mix = { man: .2, woman: .2, man2: .17, woman2: .15, student: .14, monk: .05, elder: .09 }, crowds = {}, L = []; for (const k of KINDS) { const n = Math.max(2, Math.round(PN * mix[k])); crowds[k] = crowd(k, n); scene.add(crowds[k].m); for (let i = 0; i < n; i++) { crowds[k].dress(i, R(), R(), R()); L.push({ k, i, st: 0, r: -1, v: 0, ph: R() * 6, base: (k === 'elder' ? .8 : k === 'monk' ? .95 : 1.15) + R() * .3, sc: (k.startsWith('woman') ? .94 : k === 'student' ? .88 : .99) + R() * .06, seed: R(), id: L.length }); } }
-  const onRoad = (x, z, m = 0) => { const n = roads.nearest(x, z, 13, true); return n && n.d < n.r.w / 2 - m ? n : null; }, inB = (x, z) => { for (const b of city.grid.near(x, z, .3)) if (inRing(b.ring, x, z)) return true; return false; };
+  const onRoad = (x, z, m = 0) => { const n = roads.nearest(x, z, 13, true); return n && n.d < n.r.w / 2 - m ? n : null; }, inB = (x, z) => { if (Math.hypot(x - 348.6, z - 617) < 50) return true; for (const b of city.grid.near(x, z, .3)) if (inRing(b.ring, x, z)) return true; return false; };
   const walkOff = r => r.w / 2 + (r.c <= 10 ? 1.55 : .9);
   function pspawn(p, x, z) { p.r = -1; for (let t = 0; t < 8; t++) { const a = R() * 6.283, d = first ? 6 + R() * 105 : 60 + R() * 55, n = roads.nearest(x + Math.cos(a) * d, z + Math.sin(a) * d, 30, true); if (!n || n.r.c > 12 || n.r.br || n.r.c < 4) continue; p.side = R() < .5 ? 1 : -1; p.dir = R() < .5 ? 1 : -1; const l = Math.hypot(n.dx, n.dz), o = walkOff(n.r) * p.side, px = n.x - n.dz / l * o, pz = n.z + n.dx / l * o; if (inB(px, pz) || onRoad(px, pz, -.2) || obst(px, pz, .5)) continue; p.r = n.i; p.j = n.j; p.s = n.t * l; p.x = px; p.z = pz; p.h = Math.atan2(n.dx * p.dir, n.dz * p.dir); p.st = p.seed < .16 ? 2 : 0; p.t = 0; p.v = 0; p.stuck = 0; p.next = 5 + R() * 26; return; } }
   const obst = (x, z, r, list) => { let best = null; for (const o of list || street.obstacles(x, z)) { const dx = x - o[0], dz = z - o[1]; let d, nx, nz; if (o[3]) { const s = Math.sin(o[2]), c = Math.cos(o[2]), a = dx * s + dz * c, b = dx * c - dz * s, ea = Math.max(Math.abs(a) - o[3], 0), eb = Math.max(Math.abs(b) - o[4], 0); d = Math.hypot(ea, eb); nx = dx; nz = dz; } else { d = Math.hypot(dx, dz) - o[4]; nx = dx; nz = dz; } if (d < r && (!best || d < best[2])) { const l = Math.hypot(nx, nz) || 1; best = [nx / l, nz / l, d]; } } return best; };
