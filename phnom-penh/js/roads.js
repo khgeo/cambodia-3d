@@ -1,7 +1,7 @@
 // Streets as painted ribbons, pavements, raised bridges, and the road graph for traffic.
 import * as THREE from 'three';
-import { ownGround, OWN_GLSL } from './landmarks.js?v=55';
-import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=55';
+import { ownGround, OWN_GLSL } from './landmarks.js?v=56';
+import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=56';
 const WID = { 1: 14, 2: 7, 3: 13, 4: 6.5, 5: 12, 6: 6.5, 7: 10.5, 8: 6, 9: 8.5, 10: 5.5, 11: 6.5, 12: 6.5, 13: 5, 14: 4.2, 15: 6, 16: 3.6, 17: 2.2, 18: 1.6, 19: 2.4 };
 // outlines baked by tools/streets.py: one asphalt surface with rounded kerbs, raised pavements, and where lane lines may run
 const RAD = 4000, CEN = [-300, -200], TOP = .1, KERB = .24;

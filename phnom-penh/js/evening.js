@@ -1,10 +1,11 @@
 // Evening life by the river: restaurant terraces along Sisowath Quay, and the night market with its strings of bulbs, mats and shoppers.
 import * as THREE from 'three';
-import { U, PHONE, rng, rgb, inRing } from './core.js?v=55';
-import { LB, K, surf } from './landmarks.js?v=55';
-import { halos, pools } from './lights.js?v=55';
+import { U, PHONE, rng, rgb, inRing, hash } from './core.js?v=56';
+import { LB, K, surf, STEAM } from './landmarks.js?v=56';
+import { makePuffs } from './puffs.js?v=56';
+import { halos, pools } from './lights.js?v=56';
 export function makeEvening(scene, plan, mat, city, roads) {
-  const R = rng(515), B = new LB(), people = [], solid = [], bulbs = [], glow = [], WARM = [1, .56, .2]; let fronts = 0; const where = [];
+  const R = rng(515), B = new LB(), people = [], solid = [], bulbs = [], glow = [], WARM = [1, .56, .2]; let fronts = 0, sign = null; const where = [];
   const line = (a, b, n, sag, c, s = .3) => { for (let i = 0; i <= n; i++) { const t = i / n; bulbs.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t, c, s]); } };
   if (plan) { const P = []; for (let s = 0; s < plan.len; s += 12) { const q = plan.at(s, 0); P.push([q.x, q.z]); } const D = (x, z) => { let b = 1e9, k = 0; P.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < b) { b = d; k = i; } }); return [b, P[k]]; };
     const NEON = [0xff3b30, 0xffb020, 0x35c4ff, 0x43e07a, 0xff5fb0, 0xffe2a0, 0x9a7bff].map(h => surf(rgb(h), 11));
@@ -27,6 +28,11 @@ export function makeEvening(scene, plan, mat, city, roads) {
     { const g = (u, v) => [O[0] + 71 + Math.cos(-.85) * u + Math.sin(-.85) * v, O[1] - 16 - Math.sin(-.85) * u + Math.cos(-.85) * v]; for (const v of [-1.35, 1.35]) { const a = g(-7.3, v), b = g(7.3, v); line([a[0], 6.75, a[1]], [b[0], 6.75, b[1]], 26, 0, [1, .8, .45], .34); } const c = g(0, 0); glow.push([c[0], .3, c[1], 8, [.5, .34, .16]]); }
     // stalls are solid
     for (const [a, b, c, d, w] of [[-23, -31, 6, -36, 3.4], [-22, -22, 45, -32, 6], [-6, -17.5, 50, -25.5, 3.4], [0, -4, 62, -12, 4.2], [-8, 6, 66, -4.5, 5], [-5, 12.5, 58, 4.5, 3.6], [-46, -21, -41, -10, 5], [-38, -4, -32, 7, 5], [-26, -20, -22, -11, 4], [-19, -6, -15, 5, 4], [46, -37, 57, -26, 4], [57, -24, 62, -17.5, 4], [64, -16, 74, -5, 4], [-44, -28, -28, -31, 3.4]]) { const L = Math.hypot(c - a, d - b), n2 = Math.ceil(L / (w * .5)); for (let i = 0; i <= n2; i++) { const p = at(a + (c - a) * i / n2, b + (d - b) * i / n2); solid.push([p[0], p[1], w * .42]); } } }
+  if (STEAM.length) scene.add(makePuffs(STEAM.map(s => [s[0], s[1], s[2], 1]), { n: PHONE ? 3 : 6, rise: 2.6, size: .42, alpha: .2 }));
+  // carved name board on the gate
+  { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192; const tx = new THREE.CanvasTexture(cv), draw = () => { const g = cv.getContext('2d'); g.fillStyle = '#7a4a28'; g.fillRect(0, 0, 1024, 192); for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(${i % 2 ? '40,20,8' : '190,130,80'},.16)`; g.lineWidth = 1 + (i % 3); g.beginPath(); const y = i * 3.3; g.moveTo(0, y); g.bezierCurveTo(300, y + 9 * Math.sin(i), 700, y - 9 * Math.cos(i), 1024, y + 4); g.stroke(); } g.strokeStyle = '#3d2210'; g.lineWidth = 10; g.strokeRect(8, 8, 1008, 176); g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [t, f, y] of [['ផ្សាររាត្រីភ្នំពេញ', '700 74px "Kantumruy Pro", sans-serif', 76], ['PHNOM PENH NIGHT MARKET', '700 36px "Kantumruy Pro", sans-serif', 150]]) { g.font = f; g.fillStyle = '#2c1708'; g.fillText(t, 514, y + 4); g.fillStyle = '#f0c65a'; g.fillText(t, 512, y); } tx.needsUpdate = true; }; draw(); if (document.fonts) document.fonts.load('700 74px "Kantumruy Pro"', 'ផ្សារ').then(draw, () => {}); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const sm = new THREE.MeshStandardMaterial({ map: tx, roughness: .7, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0 }); for (const e of [0, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 1.42).translate(0, 5.65, .15), sm); p.rotation.y = -.85 + e * Math.PI; p.position.set(301, .2, -1336); scene.add(p); } sign = sm; }
+  // lights wound round the trunks of some riverside palms
+  if (plan && !PHONE) for (const [x, z, k, s] of plan.trees) { if (k !== 2 || hash(x, z) < .45) continue; const th = x * 3.1, c = Math.cos(th), sn = Math.sin(th), hy = s * (.9 + hash(z, x) * .3), col = hash(z * 3, x) < .75 ? [1, .6, .22] : [.45, .75, 1]; for (let i = 0; i < 30; i++) { const t = .06 + i * .024, a = i * 1.25, r = .27 * s, bx = .9 * t * t * s, bz = .315 * t * t * s; bulbs.push([x + bx * c + bz * sn + Math.cos(a) * r, .3 + 8 * t * hy, z - bx * sn + bz * c + Math.sin(a) * r, col, .15]); } }
   const m = new THREE.Mesh(B.build(), mat); m.castShadow = m.receiveShadow = true; m.name = 'evening'; scene.add(m); const G = new THREE.Group(); const pg = pools(glow); pg.material = pg.material.clone(); pg.material.uniforms.uNight = U.night; pg.material.polygonOffsetFactor = 0; pg.material.polygonOffsetUnits = -2; G.add(halos(bulbs), pg); G.visible = false; scene.add(G);
-  return { people, solid, fronts, where, bulbs: bulbs.length, update() { G.visible = U.night.value > .1; } };
+  return { people, solid, fronts, where, bulbs: bulbs.length, update() { G.visible = U.night.value > .1; if (sign) sign.emissiveIntensity = U.night.value * .55; } };
 }
