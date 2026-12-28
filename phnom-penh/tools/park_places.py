@@ -1,0 +1,21 @@
+# finds places for benches, carts and shuttlecock circles along the lawns of the main parks; writes parkdata.js
+import json,subprocess
+js=r"""(()=>{const h=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s)};PP.TR;for(let i=0;i<900;i++)PP.GR.update(765,-365,2);
+const trees=[].concat(...PP.TR.T),A=[[765,-365,85],[838,-290,50],[595,-415,55],[-128,-1475,125],[236,634,65],[500,608,105],[690,600,90],[640,420,70]];
+const ms=[];PP.scene.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.geometry.attributes.position&&m.visible&&m.name!=='park')ms.push(m)});
+const top=(x,z)=>{let y=-9;for(const m of ms){const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,X=x-m.position.x,Z=z-m.position.z;if(X<b.min.x||X>b.max.x||Z<b.min.z||Z>b.max.z)continue;const p=g.attributes.position.array,I=g.index&&g.index.array,n=I?I.length:p.length/3;for(let i=0;i<n;i+=3){const a=(I?I[i]:i)*3,c=(I?I[i+1]:i+1)*3,d=(I?I[i+2]:i+2)*3,ax=p[a],cx=p[c],dx=p[d];if((ax<X&&cx<X&&dx<X)||(ax>X&&cx>X&&dx>X))continue;const az=p[a+2],cz=p[c+2],dz=p[d+2],D=(cz-dz)*(ax-dx)+(dx-cx)*(az-dz);if(Math.abs(D)<1e-9)continue;const u=((cz-dz)*(X-dx)+(dx-cx)*(Z-dz))/D,w=((dz-az)*(X-dx)+(ax-dx)*(Z-dz))/D;if(u<0||w<0||u+w>1)continue;y=Math.max(y,u*p[a+1]+w*p[c+1]+(1-u-w)*p[d+1])}}return y};
+const O={bench:[],cart:[],sey:[]},far=(l,x,z,d)=>l.every(q=>Math.hypot(q[0]-x,q[1]-z)>d),r2=v=>+v.toFixed(2);let c1=0,c2=0;
+for(const [cx,cz,r] of A){const T=trees.filter(t=>Math.hypot(t[0]-cx,t[1]-cz)<r+9),c=[];for(let x=cx-r;x<=cx+r;x+=30)for(let z=cz-r;z<=cz+r;z+=30)for(let i=0;i<30;i+=1)for(let j=0;j<30;j+=1){const px=x+i,pz=z+j;if(Math.hypot(px-cx,pz-cz)>r)continue;const y=PP.GR.probe(px,pz);if(y<-5||y>.9)continue;c.push([h(px,pz),px,pz,y])}c1+=c.length;c.sort((a,b)=>a[0]-b[0]);let nb=0;
+for(const [,px,pz,y] of c){const r0=PP.RD.nearest(px,pz,22,true,false);if((r0&&r0.d<r0.r.w/2+5)||(px>438&&px<507&&pz>595&&pz<619))continue;if(!far(O.bench,px,pz,17)||!far(O.cart,px,pz,7)||!T.every(t=>Math.hypot(t[0]-px,t[1]-pz)>1.7))continue;let ok=1,dx=0,dz=0;for(let q=0;q<12&&ok;q++){const a=q*.5236,v=PP.GR.probe(px+Math.cos(a)*1.05,pz+Math.sin(a)*1.05);if(v<-5||Math.abs(v-y)>.1)ok=0;}if(!ok)continue;let n=0;for(let q=0;q<16;q++){const a=q*.3927;if(PP.GR.probe(px+Math.cos(a)*1.9,pz+Math.sin(a)*1.9)<-5){n++;dx+=Math.cos(a);dz+=Math.sin(a)}}const L=Math.hypot(dx,dz);if(n<2||n>8||L<.8)continue;dx/=L;dz/=L;const rd=PP.RD.nearest(px+dx*3,pz+dz*3,14,true,true);if(rd&&rd.r&&rd.d<rd.r.w/2+.4)continue;c2++;const t1=top(px+dx*2.2,pz+dz*2.2),t2=top(px+dx*3.2,pz+dz*3.2);if(t1>.8||t2>.8||t1<-1||t2<-1)continue;const e=[r2(px),r2(pz),r2(y),r2(Math.atan2(dx,dz))];if(nb%7===3&&far(O.cart,px,pz,55)&&T.every(t=>Math.hypot(t[0]-px,t[1]-pz)>3.4)&&far(O.bench,px,pz,7)){O.cart.push(e);nb++;continue}O.bench.push(e);nb++}
+for(const [,px,pz,y] of c){if(!far(O.sey,px,pz,75)||Math.hypot(px-430,pz-606)<16||!far(O.bench,px,pz,6)||!far(O.cart,px,pz,8)||!T.every(t=>Math.hypot(t[0]-px,t[1]-pz)>5))continue;let ok=1;for(let q=0;q<12&&ok;q++)for(const R of [2,4]){const a=q*.5236,v=PP.GR.probe(px+Math.cos(a)*R,pz+Math.sin(a)*R);if(v<-5||Math.abs(v-y)>.12)ok=0}if(ok)O.sey.push([r2(px),r2(pz),r2(y)])}}
+return JSON.stringify([O,c1,c2,PP.GR.probe(430,606),top(430,606),top(741,-357),top(765,-315),[-3,-2,2,3,4].map(v=>top(752+v*.87,-341-v*.493))])})()"""
+json.dump([{"n":"q","js":js}],open('/tmp/s24.json','w'))
+o=subprocess.run(['python3','/tmp/shot.py','/tmp/s24.json'],capture_output=True,text=True).stdout; print(o[:300] if 'q ' not in o else o[:80]); l=[x for x in o.splitlines() if x.startswith('q ')][0]; d=json.loads(l.split(' ',2)[2]); O=d[0]; print({k:len(v) for k,v in O.items()},d[1:])
+O['dance']=[[430,606,.07,1.5708-.03,5,4]]
+U=.5; import math; s,c=math.sin(U),math.cos(U)
+O['flock']=[[743,-356,.46,U,24,4.5],[763,-319,.46,U,20,4.5]]
+st=[]
+for x,z,y,h,L,W in O['flock']:
+    for u,v,w in ((L/2+2,-.8,1),(L/2+2.3,.3,0),(-L/2-2,1,0)): px,pz=x+c*v+s*u,z-s*v+c*u; st.append([round(px,2),round(pz,2),y,round(math.atan2(x-px,z-pz),2),w])
+O['stand']=st
+open('/tmp/w/parkdata.js','w').write('// Places in the parks, found by tools from the lawns, paths, trees and roads: [x, z, ground height, heading]\nexport const PARK = '+json.dumps(O,separators=(',',':'))+';\n')

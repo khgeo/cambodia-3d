@@ -1,7 +1,7 @@
 // People: bodies from the MakeHuman project (CC0) dressed in simulated cloth, bent smoothly at the joints on the GPU.
 // Built by tools/people.py; each person gets their own skin tone, shirt and trousers.
 import * as THREE from 'three';
-import { U } from './core.js?v=52';
+import { U } from './core.js?v=53';
 export const KINDS = ['man', 'woman', 'man2', 'woman2', 'student', 'monk', 'elder'];
 const G = {}; let map = null;
 export async function loadPeople() {
@@ -14,14 +14,14 @@ export async function loadPeople() {
   } catch (e) { console.warn('people', e); }
 }
 const VERT = `
-attribute vec4 aW0, aW1, aW2; attribute vec4 iPose; attribute vec3 iShirt, iPants, iSkin; uniform vec2 uJ[6]; // iPose: step phase, stride 0..1, sit 0..1, gesture
+attribute vec4 aW0, aW1, aW2; attribute vec4 iPose; attribute vec3 iShirt, iPants, iSkin; uniform vec2 uJ[6]; // iPose: step phase, stride 0..1, sit 0..1, gesture (1 = looks at a phone, 2 to 3 = both arms rise)
 vec3 jr(vec3 p, vec2 j, float a){ float c = cos(a), s = sin(a); vec3 q = p - vec3(0., j); return vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c) + vec3(0., j); }
 vec3 leg(vec3 p, float o, float ph, vec3 w){ if (w.x < .004) return vec3(0.); float A = iPose.y, sit = iPose.z, s = sin(ph), sw = max(0., cos(ph - 6.05)), st = max(0., cos(ph - 2.0));
   float th = -(.43 * s + .05) * A - 1.45 * sit, kn = (.10 + .82 * pow(sw, 1.8) + .14 * st * st) * A + 1.45 * sit + .03, ft = (-(-.43 * s - .05 + .10) * (1. - smoothstep(.1, .5, sw)) * .9 + .38 * pow(max(0., cos(ph - 4.75)), 6.) - .12 * sw) * A;
   vec3 q = p; q = mix(q, jr(q, uJ[2] * o, ft), w.z); q = mix(q, jr(q, uJ[1] * o, kn), w.y); q = mix(q, jr(q, uJ[0] * o, th), w.x); return q - p; }
-vec3 arm(vec3 p, float o, float ph, vec2 w, float up){ if (w.x < .004) return vec3(0.); float A = iPose.y, sit = iPose.z, a = -.36 * sin(ph) * A - .02 - .4 * sit * (1. - up) - .75 * up, e = -.16 - (.22 + .2 * max(0., sin(ph))) * A - .75 * sit * (1. - up) - 1.75 * up; vec3 q = p; q = mix(q, jr(q, uJ[4] * o, e), w.y); q = mix(q, jr(q, uJ[3] * o, a), w.x); return q - p; }
+vec3 arm(vec3 p, float o, float ph, vec2 w, float up){ if (w.x < .004) return vec3(0.); float A = iPose.y, sit = iPose.z, ex = iPose.w > 1.5 ? 1. : 0.; if (ex > .5) up = 0.; float a = -.36 * sin(ph) * A - .02 - .4 * sit * (1. - up) - .75 * up, e = -.16 - (.22 + .2 * max(0., sin(ph))) * A - .75 * sit * (1. - up) - 1.75 * up; if (ex > .5) { a = -.25 - 2.3 * (iPose.w - 2.); e = -.35 - .5 * max(0., sin(ph)); } vec3 q = p; q = mix(q, jr(q, uJ[4] * o, e), w.y); q = mix(q, jr(q, uJ[3] * o, a), w.x); return q - p; }
 vec3 pose(vec3 p, bool dir){ float o = dir ? 0. : 1., ph = iPose.x, A = iPose.y; vec3 d = leg(p, o, ph, aW0.xyz) + leg(p, o, ph + 3.14159, vec3(aW0.w, aW1.xy)) + arm(p, o, ph + 3.14159, aW1.zw, 0.) + arm(p, o, ph, aW2.xy, iPose.w);
-  if (aW2.z > .01 && iPose.w > .01) d += (jr(p, uJ[5] * o, .3 * iPose.w) - p) * aW2.z; p += d;
+  if (aW2.z > .01 && iPose.w > .01 && iPose.w < 1.5) d += (jr(p, uJ[5] * o, .3 * iPose.w) - p) * aW2.z; p += d;
   float tw = .07 * sin(ph) * A * (dir ? 1. : smoothstep(.9, 1.4, p.y)); p.xz = mat2(cos(tw), sin(tw), -sin(tw), cos(tw)) * p.xz;
   if (!dir) { p.y += (.022 * abs(cos(ph)) - .02) * A - .43 * iPose.z; p.x += .014 * sin(ph) * A; p.z += .02 * A * smoothstep(.8, 1.6, p.y); }
   return p; }`;
