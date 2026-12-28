@@ -1,7 +1,7 @@
 // Streets as painted ribbons, pavements, raised bridges, and the road graph for traffic.
 import * as THREE from 'three';
-import { ownGround, OWN_GLSL } from './landmarks.js?v=54';
-import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=54';
+import { ownGround, OWN_GLSL } from './landmarks.js?v=55';
+import { U, dec, Grid, NOISE, clamp, Builder, rgb } from './core.js?v=55';
 const WID = { 1: 14, 2: 7, 3: 13, 4: 6.5, 5: 12, 6: 6.5, 7: 10.5, 8: 6, 9: 8.5, 10: 5.5, 11: 6.5, 12: 6.5, 13: 5, 14: 4.2, 15: 6, 16: 3.6, 17: 2.2, 18: 1.6, 19: 2.4 };
 // outlines baked by tools/streets.py: one asphalt surface with rounded kerbs, raised pavements, and where lane lines may run
 const RAD = 4000, CEN = [-300, -200], TOP = .1, KERB = .24;
@@ -81,7 +81,7 @@ export function makeRoads(D, scene, SB) {
       acc += l; if (acc > 34 && ya > 3.2) { acc = 0; const an = Math.atan2(-(nz), nx); for (const s of [-1, 1]) deck.cyl(.85, .85, ya + 6, a[0] + nx * W * .55 * s, -7, a[1] + nz * W * .55 * s, dark, 10); deck.at(a[0], ya - 2, a[1], an, b2 => b2.box(r.w * .95, 1, 1.8, 0, 0, 0, dark)); } } }
   const dm = new THREE.Mesh(deck.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 })); dm.castShadow = dm.receiveShadow = true; scene.add(dm);
   // nearest road point; opts.max distance, opts.drive for vehicle streets only
-  const api = { core: !!SB, beds: SF ? SF.beds : [], detail(x, z, y) { for (const e of api.kerbs) e.visible = y < 260 && Math.hypot(e.userData.kerb[0] - x, e.userData.kerb[1] - z) < 780; }, kerbs: SF ? SF.G.children.filter(o => o.userData.kerb) : [],
+  const api = { flats: [SF && SF.G, group].filter(Boolean), core: !!SB, beds: SF ? SF.beds : [], detail(x, z, y) { for (const e of api.kerbs) e.visible = y < 260 && Math.hypot(e.userData.kerb[0] - x, e.userData.kerb[1] - z) < 780; }, kerbs: SF ? SF.G.children.filter(o => o.userData.kerb) : [],
     // height of the surface somebody stands on: pavement, carriageway or open ground
     top(x, z) { let on = 0, wk = 0; for (const [i, j] of seg.near(x, z, 3)) { const r = R[i]; if (r.br || r.c > 15 && r.c < 17) continue; const a = r.pts[j - 1], b = r.pts[j], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z), h = r.w / 2; if (r.c >= 17) { if (d < h) wk = 1; } else if (d < h) { on = 1; break; } else if (r.c <= 12 && d < h + (r.c <= 10 ? 2.75 : 1.4)) wk = r.core ? 1 : Math.max(wk, .1); } return on ? TOP : api.extra && api.extra(x, z) ? .27 : wk === 1 ? KERB : wk ? .03 : .01; },
     R, names, node, key, seg, group,

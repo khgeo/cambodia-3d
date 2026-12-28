@@ -1,7 +1,7 @@
 // Trees where the satellite photo is green, along the boulevards and in the parks; coconut and sugar palms among them.
 import * as THREE from 'three';
-import { CLEAR, hillY, ZA } from './landmarks.js?v=54';
-import { U, dec, rng, hash, PHONE, inRing, clamp, NOISE } from './core.js?v=54';
+import { CLEAR, hillY, ZA } from './landmarks.js?v=55';
+import { U, dec, rng, hash, PHONE, inRing, clamp, NOISE } from './core.js?v=55';
 // ---- leaf cards: photographed sprigs on crossed planes, lit as one round crown ----
 // atlas quarters (u, v from the top left): 0 fine compound leaves, 1 long glossy leaves, 2 palm frond, 3 bark
 class Cards { constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }

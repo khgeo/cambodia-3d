@@ -1,11 +1,11 @@
 // Park life: benches with people resting, drink carts with little tables, a dance-exercise class, foot-shuttlecock circles and the palace pigeons.
 import * as THREE from 'three';
-import { U, PHONE, Grid, rng, rgb, clamp } from './core.js?v=54';
-import { LB, K, surf } from './landmarks.js?v=54';
-import { crowd, KINDS } from './human.js?v=54';
-import { PARK } from './parkdata.js?v=54';
+import { U, PHONE, Grid, rng, rgb, clamp } from './core.js?v=55';
+import { LB, K, surf } from './landmarks.js?v=55';
+import { crowd, KINDS } from './human.js?v=55';
+import { PARK } from './parkdata.js?v=55';
 const NEAR = PHONE ? 60 : 125, KD = KINDS.filter(k => k !== 'monk');
-export function makePark(scene, mat) {
+export function makePark(scene, mat, ev0 = { people: [], solid: [] }) {
   const R = rng(77), G = new THREE.Group(), B = new LB(), PP = [], lamps = [], solid = new Grid(6), hit = (x, z, r, p) => solid.add(x, z, [x, z, r, p]), conc = surf([.42, .4, .36], 4), steel = rgb(0xb7bdc0); scene.add(G);
   const who = (x, z, y, h, o = {}) => PP.push({ x, z, y, h, k: o.k || KD[R() * KD.length | 0], r: [R(), R(), R()], sc: .94 + R() * .06, sit: 0, w: 0, ph: 0, a: 0, ...o }), stand = p => { if (!p.sit) hit(p.x, p.z, .3, p); };
   for (const [x, z, y, h] of PARK.bench) { B.at(x, y, z, h, b => { b.box(1.9, .1, .5, 0, .38, 0, conc); b.box(1.9, .42, .09, 0, .5, -.25, conc); for (const q of [-.68, .68]) { b.box(.16, .38, .42, q, 0, 0, conc); b.box(.12, .16, .09, q, .42, -.25, conc); } });
@@ -27,7 +27,8 @@ export function makePark(scene, mat) {
   // garden lamps along the paths, with a few people chatting under them in the evening
   for (const [x, z, y, h] of PARK.lamp) { const tl = rgb(0x24433c); B.at(x, y, z, h, b => { b.cyl(.13, .2, .35, 0, 0, 0, tl, 10); b.cyl(.045, .07, 2.75, 0, .35, 0, tl, 8); b.cyl(.13, .06, .12, 0, 3.05, 0, tl, 10); b.geo(new THREE.SphereGeometry(.2, 12, 9).translate(0, 3.34, 0), K.white); b.cyl(.02, .12, .12, 0, 3.52, 0, tl, 8); }); hit(x, z, .16); lamps.push([x, y + 3.34, z, y + .06, 8.5, [1, .8, .5], 1.05]);
     if (R() < .3) { const a = R() * 6.28, n = 2 + (R() < .4); for (let i = 0; i < n; i++) { const e = a + i * 6.283 / n; who(x + Math.sin(h) * -1.5 + Math.cos(e) * .55, z + Math.cos(h) * -1.5 - Math.sin(e) * .55, y, Math.atan2(-Math.cos(e), Math.sin(e)), { eve: true, w: R() < .2 ? 1 : 0 }); } } }
-  PP.forEach(p => { if (p.ex === undefined) stand(p); });
+  for (const { x, z, y, h, ...o } of ev0.people) who(x, z, y, h, o); for (const e of ev0.solid) hit(...e);
+  PP.forEach(p => { if (p.ex === undefined && !p.path) stand(p); });
   const mo = mat.clone(); mo.onBeforeCompile = mat.onBeforeCompile; const m0 = new THREE.Mesh(B.build(), mo); m0.castShadow = m0.receiveShadow = true; m0.name = 'park'; G.add(m0);
   const CAP = PHONE ? 8 : 20, cr = {}, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Yv = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); for (const k of KD) { cr[k] = crowd(k, CAP); cr[k].m.count = 0; scene.add(cr[k].m); }
   // pigeons
@@ -43,7 +44,7 @@ export function makePark(scene, mat) {
   const pick = (x, z) => { px = x; pz = z; const l = PP.filter(p => !p.eve || eve0).map(p => [Math.hypot(p.x - x, p.z - z), p]).filter(e => e[0] < NEAR + 15).sort((a, b) => a[0] - b[0]), c = {}; act = []; for (const [, p] of l) { const i = c[p.k] || 0; if (i >= CAP) continue; c[p.k] = i + 1; p.i = i; act.push(p); const C = cr[p.k]; C.dress(i, ...p.r); C.m.setMatrixAt(i, M.compose(P.set(p.x, p.y, p.z), Q.setFromAxisAngle(Yv, p.h), S.setScalar(p.sc))); C.P.setXYZW(i, p.ph, p.a, p.sit, p.w); } for (const k in cr) { const m = cr[k].m, g = m.geometry.attributes; m.count = c[k] || 0; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; for (const a of ['iPose', 'iShirt', 'iPants', 'iSkin']) g[a].needsUpdate = true; } };
   return { lamps, solid, people: PP, birds, flocks: fl, update(dt, x, z, y, sx, sz) { // x, z: camera; sx, sz: your vehicle when riding
       const low = y < 75, ev = U.night.value > .2; if (ev !== eve0) { eve0 = ev; px = 1e9; tick = 0; } if (!low) { if (act.length) { act = []; for (const k in cr) { cr[k].m.count = 0; cr[k].m.visible = false; } px = 1e9; } } else if (tick++ % 12 === 0 && Math.hypot(x - px, z - pz) > 8) pick(x, z);
-      const t = U.time.value; let dirty = 0; if (low) { for (const p of act) { if (p.ex === undefined) continue; dirty = 1; const q = t - p.ex, bar = Math.floor(q / 7.2) % 3, w = q * 3.5, sw = Math.sin(w * .5) * (bar === 1 ? .55 : .22), C = cr[p.k]; C.m.setMatrixAt(p.i, M.compose(P.set(p.x + p.c * sw, p.y, p.z - p.s * sw), Q.setFromAxisAngle(Yv, p.h + (bar === 2 ? Math.sin(w * .5) * .4 : 0)), S.setScalar(p.sc))); C.P.setXYZW(p.i, w, bar === 1 ? .35 : .62, bar === 2 ? .16 + .14 * Math.sin(w) : 0, 2 + (bar === 0 ? .5 - .5 * Math.cos(w * .5) : bar === 1 ? .52 + .1 * Math.sin(w) : .3 - .25 * Math.sin(w))); }
+      const t = U.time.value; let dirty = 0; if (low) { for (const p of act) { if (p.path) { const [a, b, c, d] = p.path, L = Math.hypot(c - a, d - b); p.s = (p.s + p.v * dt) % (L * 2); const back = p.s > L, u = (back ? 2 * L - p.s : p.s) / L, C = cr[p.k]; p.ph += p.v * dt * 4; p.x = a + (c - a) * u; p.z = b + (d - b) * u; const h = Math.atan2(c - a, d - b) + (back ? Math.PI : 0), e = Math.atan2(Math.sin(h - p.h), Math.cos(h - p.h)); p.h += e * Math.min(1, dt * 4); C.m.setMatrixAt(p.i, M.compose(P.set(p.x, p.y, p.z), Q.setFromAxisAngle(Yv, p.h), S.setScalar(p.sc))); C.P.setXYZW(p.i, p.ph, clamp(p.v / 1.05, 0, 1), 0, 0); dirty = 1; continue; } if (p.ex === undefined) continue; dirty = 1; const q = t - p.ex, bar = Math.floor(q / 7.2) % 3, w = q * 3.5, sw = Math.sin(w * .5) * (bar === 1 ? .55 : .22), C = cr[p.k]; C.m.setMatrixAt(p.i, M.compose(P.set(p.x + p.c * sw, p.y, p.z - p.s * sw), Q.setFromAxisAngle(Yv, p.h + (bar === 2 ? Math.sin(w * .5) * .4 : 0)), S.setScalar(p.sc))); C.P.setXYZW(p.i, w, bar === 1 ? .35 : .62, bar === 2 ? .16 + .14 * Math.sin(w) : 0, 2 + (bar === 0 ? .5 - .5 * Math.cos(w * .5) : bar === 1 ? .52 + .1 * Math.sin(w) : .3 - .25 * Math.sin(w))); }
         cocks.forEach((o, i) => { const D = 1.15; if (Math.hypot(o.x - x, o.z - z) > NEAR) { sm.setMatrixAt(i, M.makeScale(0, 0, 0)); return; } dirty = 1; o.t += dt; while (o.t > D) { o.t -= D; o.a = o.b; o.b = (o.b + 1 + (R() * (o.n - 1) | 0)) % o.n; } const u = o.t / D, A = o.p[o.a], C = o.p[o.b], f = p => [p.x + Math.sin(p.h) * .55, p.z + Math.cos(p.h) * .55], a = f(A), c = f(C), yy = o.y + .55 + 4 * u * (1 - u) * 2.5; sm.setMatrixAt(i, M.compose(P.set(a[0] + (c[0] - a[0]) * u, yy, a[1] + (c[1] - a[1]) * u), Q.setFromEuler(E.set((u - .5) * 1.6, Math.atan2(c[0] - a[0], c[1] - a[1]), 0)), S.setScalar(1)));
           for (const p of o.p) { if (act[act.indexOf(p)] === undefined) continue; const k = p === A ? smooth(1 - u / .3) : p === C ? smooth((u - .72) / .28) : 0; cr[p.k].P.setXYZW(p.i, 1.45 + .25 * Math.sin(t * 2 + p.x), .1 + 1.25 * k, .06, 0); } }); sm.instanceMatrix.needsUpdate = true; }
       sm.visible = low; if (dirty) for (const k in cr) if (cr[k].m.count) { cr[k].P.needsUpdate = true; cr[k].m.instanceMatrix.needsUpdate = true; }
