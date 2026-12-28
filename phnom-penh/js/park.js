@@ -1,9 +1,9 @@
 // Park life: benches with people resting, drink carts with little tables, a dance-exercise class, foot-shuttlecock circles and the palace pigeons.
 import * as THREE from 'three';
-import { U, PHONE, Grid, rng, rgb, clamp } from './core.js?v=59';
-import { LB, K, surf } from './landmarks.js?v=59';
-import { crowd, KINDS } from './human.js?v=59';
-import { PARK } from './parkdata.js?v=59';
+import { U, PHONE, Grid, rng, rgb, clamp } from './core.js?v=60';
+import { LB, K, surf } from './landmarks.js?v=60';
+import { crowd, KINDS } from './human.js?v=60';
+import { PARK } from './parkdata.js?v=60';
 const NEAR = PHONE ? 60 : 125, KD = KINDS.filter(k => k !== 'monk');
 export function makePark(scene, mat, ev0 = { people: [], solid: [] }) {
   const R = rng(77), G = new THREE.Group(), B = new LB(), PP = [], lamps = [], solid = new Grid(6), hit = (x, z, r, p) => solid.add(x, z, [x, z, r, p]), conc = surf([.42, .4, .36], 4), steel = rgb(0xb7bdc0); scene.add(G);
