@@ -1,9 +1,9 @@
 // Sisowath Quay's river side: paved promenade, stone bank with steps, railing, flags of the world, palms, lamps, benches, strollers and boats.
 import * as THREE from 'three';
-import { U, NOISE, PHONE, rng, rgb, clamp, inRing, lerp } from './core.js?v=53';
-import { LB, K, shade } from './landmarks.js?v=53';
-import { crowd, KINDS } from './human.js?v=53';
-import { halos, pools } from './lights.js?v=53';
+import { U, NOISE, PHONE, rng, rgb, clamp, inRing, lerp } from './core.js?v=54';
+import { LB, K, shade } from './landmarks.js?v=54';
+import { crowd, KINDS } from './human.js?v=54';
+import { halos, pools } from './lights.js?v=54';
 const Y = .27, WY = -2.6;
 export function planRiver(D) { const P = D.p, n = P.length, T = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }), S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   const len = S[n - 1], at = (s, o) => { s = clamp(s, 0, len - .01); let i = Math.min(n - 2, s / len * (n - 1) | 0); while (S[i] > s) i--; while (S[i + 1] < s) i++; const t = (s - S[i]) / (S[i + 1] - S[i]), tx = lerp(T[i][0], T[i + 1][0], t), tz = lerp(T[i][1], T[i + 1][1], t), l = Math.hypot(tx, tz); return { x: lerp(P[i][0], P[i + 1][0], t) - tz / l * o, z: lerp(P[i][1], P[i + 1][1], t) + tx / l * o, tx: tx / l, tz: tz / l, w: lerp(P[i][2], P[i + 1][2], t) }; };
