@@ -1,10 +1,10 @@
 // 33,000 mapped footprints raised into shophouses, villas, condos and towers. Windows, balconies, shutters and
 // shop fronts are drawn in the shader; round the viewer real balconies, awnings, Khmer signs, tanks and wires are added.
 import * as THREE from 'three';
-import { HIDE, LOWZ, OUNALOM, OU_HIDE } from './landmarks.js?v=36';
-import { crowd, KINDS } from './human.js?v=36';
-import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=36';
-import { lite, U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=36';
+import { HIDE, LOWZ, OUNALOM, OU_HIDE } from './landmarks.js?v=37';
+import { crowd, KINDS } from './human.js?v=37';
+import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=37';
+import { lite, U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=37';
 const WALL = [0xe8e6df, 0xf0eee8, 0xe9ddb8, 0xd9d8d2, 0xf1e7cd, 0xe3c77e, 0xecebe6, 0xcdd2d0, 0xe2b48c, 0xd5dfe2, 0xf3f0e8, 0xc8c4ba, 0xdfd9cc, 0xb7cfc4].map(rgb);
 const ROOF = [0x9c3f38, 0xa84c42, 0x8a4038, 0x86a9bd, 0x5f8a78, 0xcfccc4, 0xb9b6ae, 0xd9d6ce, 0x6f94ad, 0x8f8a80].map(rgb);
 const TOWER = [0x9fb4c2, 0xb9c4c7, 0xcfcabd, 0xddd7ca, 0xa9b8b2, 0xe5e1d6].map(rgb);
