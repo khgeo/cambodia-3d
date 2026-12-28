@@ -1,6 +1,6 @@
 // Hand-built landmarks and a pagoda kit: concave Khmer roofs in tiers, chofa horns, spires, stupas.
 import * as THREE from 'three';
-import { inRing, U, Builder, rgb, shade as shade0, clamp, dec, NOISE } from './core.js?v=23';
+import { inRing, U, Builder, rgb, shade as shade0, clamp, dec, NOISE } from './core.js?v=24';
 // a colour can carry a surface: 1 roof tiles, 2 pierced lattice, 3 carved gold, 4 stone courses, 5 grass, 6 louvres
 export const shade = (c, k) => { const o = shade0(c, k); o.k = c.k; return o; }, surf = (c, k) => { const o = [...c]; o.k = k; return o; };
 export class LB extends Builder { constructor() { super(); this.s = []; } v(x, y, z, c) { super.v(x, y, z, c); this.s.push(c.k || 0); } build(soft) { const g = super.build(soft); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(this.s), 1)); return g; } }
@@ -148,7 +148,7 @@ const M = {
     for (let i = 0; i < 104; i++) { const a = i * Math.PI / 52, rr = 38.9; if (Math.abs(((a + .785) % q90) - .785) < .1) continue; B.at(Math.cos(a) * rr, .42, -Math.sin(a) * rr, a + q90, b => { const c = i % 2 ? rgb(0xb93a2a) : rgb(0xd9d8d3); b.box(1.9, .3, .5, 0, 0, 0, c); b.box(1.7, .6, .26, 0, .3, 0, c); }); }
     B.cyl(.09, .16, 15, 15.6, .5, -15.6, K.white, 8); B.geo(new THREE.SphereGeometry(.22, 8, 6).translate(15.6, 15.6, -15.6), K.gold); B.cyl(1, 1.2, .8, 15.6, .5, -15.6, k, 12);
     { const F = [], n = 14, W = 4.8, y = [11.9, 12.7, 14.3, 15.1], wv = u => [15.7 + u * W * .97, -15.6 + Math.sin(u * 7.5) * .32 * u], bl = rgb(0x1f3f8f), rd = rgb(0xc3262c); for (let i = 0; i < n; i++) { const a = wv(i / n), b = wv((i + 1) / n), dr = q => -.18 * q * q; for (let q = 0; q < 3; q++) B.quad([a[0], y[q] + dr(i / n), a[1]], [b[0], y[q] + dr((i + 1) / n), b[1]], [b[0], y[q + 1] + dr((i + 1) / n), b[1]], [a[0], y[q + 1] + dr(i / n), a[1]], q === 1 ? rd : bl); } const c = wv(.5), sil = (x, yy, w, h) => B.box(w, h, .16, c[0] + x, yy - .05, c[1] - x * -.1, K.white); sil(0, 12.85, 1.7, .22); sil(0, 13.05, 1.3, .16); for (const [x, h] of [[-.5, .5], [0, .85], [.5, .5]]) { sil(x, 13.2, .26, h * .6); sil(x, 13.2 + h * .6, .14, h * .4); } }
-    for (const e of [-1, 1]) B.at(e * 57.5, 0, 0, e > 0 ? 0 : Math.PI, b => { b.box(5.4, .9, 3.6, 0, 0, 0, k); b.box(5.9, .25, 4.1, 0, .9, 0, kl); b.box(6.3, .3, 4.5, 0, 0, 0, kd); lion(b, 0, 1.15, 0, 0, 1.75, rgb(0x7a4a3f)); });
+    for (const e of [-1, 1]) B.at(e * 60, 0, 0, e > 0 ? 0 : Math.PI, b => { b.box(5.4, .9, 3.6, 0, 0, 0, k); b.box(5.9, .25, 4.1, 0, .9, 0, kl); b.box(6.3, .3, 4.5, 0, 0, 0, kd); lion(b, 0, 1.15, 0, 0, 1.75, rgb(0x7a4a3f)); });
     // stepped base with a stair on each side
     for (const [w, y] of [[35, .5], [30, 1.75], [25, 3]]) { red(w + .5, .28, y, kd); red(w, 1.02, y + .2, k); red(w + .6, .26, y + .99, kl); } const y0 = 4.25;
     for (let q = 0; q < 4; q++) B.at(0, 0, 0, q * q90, b => { steps(b, 6.6, .5, 3.8, 12.86, 0, q90, st, 20); for (const e of [-1, 1]) { b.box(3.1, 1.6, .9, 19.2, .5, e * 3.8, k); b.box(3.3, .22, 1.1, 19.2, 2.1, e * 3.8, kl); b.box(2.6, 1.3, .9, 16.2, 1.7, e * 3.8, k); b.box(2.8, .22, 1.1, 16.2, 3, e * 3.8, kl);
