@@ -1,7 +1,7 @@
 // The remork you ride, a motorbike to swap to, and the traffic and people around you.
 import * as THREE from 'three';
-import { makeRemork, makeTrike, makeMoto } from './vehicles.js?v=17';
-import { U, Builder, rgb, shade, clamp, lerp, rng, inRing, PHONE } from './core.js?v=17';
+import { makeRemork, makeTrike, makeMoto } from './vehicles.js?v=18';
+import { U, Builder, rgb, shade, clamp, lerp, rng, inRing, PHONE } from './core.js?v=18';
 export function makeRide(ctx) {
   const { scene, roads, city, trees, places } = ctx, kinds = { remork: makeRemork(), trike: makeTrike(), moto: makeMoto() }; for (const k in kinds) { kinds[k].root.visible = false; scene.add(kinds[k].root); }
   const lamp = new THREE.SpotLight(0xffe2b0, 0, 46, .55, .6, 1.4); lamp.position.set(0, 1, .6); lamp.target.position.set(0, 0, 14); const S = { x: 0, z: 0, y: 0, a: 0, v: 0, steer: 0, kind: 'remork', look: 0, lookY: 0, hit: 0, back: 0 }; const glow = new THREE.PointLight(0xffb066, 0, 60, 1.3); scene.add(lamp, lamp.target, glow);
