@@ -1,9 +1,9 @@
 // Traffic and people who look out for each other. Vehicles keep lanes, stop at red lights, give way at crossings and
 // brake for anyone in front. People keep to the pavement, step round parked bikes, wait at the kerb and cross in gaps.
 import * as THREE from 'three';
-import { trafficKit } from './vehicles.js?v=35';
-import { crowd, KINDS } from './human.js?v=35';
-import { U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=35';
+import { trafficKit } from './vehicles.js?v=36';
+import { crowd, KINDS } from './human.js?v=36';
+import { lite, U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=36';
 const HALF = Math.PI / 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function makeTraffic(scene, roads, city, street) {
   const Q = PHONE ? .5 : 1, A = [], R = rng(11), M = new THREE.Matrix4(), C = new THREE.Color(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sets = [];
@@ -34,7 +34,7 @@ export function makeTraffic(scene, roads, city, street) {
   // is the strip from a to b free of traffic for the time it takes to walk it?
   function gapFree(ax, az, bx, bz, v, me) { const D = Math.hypot(bx - ax, bz - az), T = D / v, ux = (bx - ax) / D, uz = (bz - az) / D; const test = (x, z, h, sp, hl, hw) => { const fx = Math.sin(h), fz = Math.cos(h); for (let t = 0; t <= T + .8; t += .35) { const px = ax + ux * Math.min(D, v * t), pz = az + uz * Math.min(D, v * t), dx = px - x - fx * sp * t, dz = pz - z - fz * sp * t, a = dx * fx + dz * fz, b = Math.abs(dx * fz - dz * fx); if (a > -hl - .6 && a < hl + 1.6 + sp * .5 && b < hw + .7) return false; } return true; }; for (const o of A) { if (o.r < 0 || o.px === undefined || Math.abs(o.px - ax) > 48 || Math.abs(o.pz - az) > 48) continue; if (!test(o.px, o.pz, o.h, Math.max(o.v, o.stop ? 0 : 1.2), o.len / 2, o.hw)) return false; } return !me || test(me.x, me.z, me.a, Math.max(0, me.v), 2, .8); }
 
-  let tick = 0, first = true, shown = false, peds = new Map(), cellV = new Map(), last = null, honk = 0; const zero = new THREE.Matrix4().makeScale(0, 0, 0); hd.count = tl.count = 0; function grow() { hd.count = tl.count = Math.min(240, A.length); for (const m of sets) m.visible = shown; }
+  let far = false, tick = 0, first = true, shown = false, peds = new Map(), cellV = new Map(), last = null, honk = 0; const zero = new THREE.Matrix4().makeScale(0, 0, 0); hd.count = tl.count = 0; function grow() { hd.count = tl.count = Math.min(240, A.length); for (const m of sets) m.visible = shown; }
   trafficKit(k => { fill(k); grow(); }); const CS = 14, ck = (x, z) => Math.floor(x / CS) * 7919 + Math.floor(z / CS), put = (m, x, z, o) => { const k = ck(x, z), a = m.get(k); a ? a.push(o) : m.set(k, [o]); }; function around(m, x, z, n = 1) { const i = Math.floor(x / CS), j = Math.floor(z / CS), out = []; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const l = m.get((i + a) * 7919 + j + b); if (l) for (let k = 0; k < l.length; k++) out.push(l[k]); } return out; }
   // closest approach of two moving discs-in-a-row within the next seconds
   function clash(v, o, oh, os, ol, ow, T) { const fx = Math.sin(v.h), fz = Math.cos(v.h), gx = Math.sin(oh), gz = Math.cos(oh), nl = v.len / 2 - v.hw, m = v.hw + ow + .28; for (let t = 0; t <= T; t += .25) { const vx = v.px + fx * (v.v * t + nl), vz = v.pz + fz * (v.v * t + nl), ox = o[0] + gx * os * t, oz = o[1] + gz * os * t; const dx = ox - vx, dz = oz - vz, a = clamp(-(dx * gx + dz * gz), -ol, ol), ex = dx + gx * a, ez = dz + gz * a; if (ex * ex + ez * ez < (m + v.v * .05) ** 2 && (ex * fx + ez * fz > -.15 || t > .3)) return t; } return -1; }
@@ -65,6 +65,7 @@ export function makeTraffic(scene, roads, city, street) {
         if (v.px === undefined) return; M.compose(P.set(v.px, (v.y || 0) + .12, v.pz), q.setFromAxisAngle(Y, v.h), one); for (const m of v.ms) m.setMatrixAt(v.i, M); if (hd.visible) { const s = Math.sin(v.h), c = Math.cos(v.h), l = v.len / 2; M.makeTranslation(v.px + s * l, (v.y || 0) + .85, v.pz + c * l); hd.setMatrixAt(idx, M); M.makeTranslation(v.px - s * l, (v.y || 0) + .8, v.pz - c * l); tl.setMatrixAt(idx, M); } });
       for (const m of sets) m.instanceMatrix.needsUpdate = true; hd.instanceMatrix.needsUpdate = tl.instanceMatrix.needsUpdate = true;
 
+      { const f = U.cam.value.y > (far ? 34 : 40); if (f !== far) { far = f; for (const k in crowds) { const c = crowds[k]; c.hi ||= c.m.geometry; c.m.geometry = far ? c.lo ||= lite(c.hi, .07) : c.hi; } } }
       tick++; for (const p of L) { const cr = crowds[p.k]; if (first || p.r < 0 || Math.hypot(p.x - x, p.z - z) > 125) pspawn(p, x, z); if (p.r < 0) { cr.m.setMatrixAt(p.i, zero); continue; } p.t += dt; let tx = 0, tz = 0, sp = 0, face = null; const road = roads.R[p.r];
         if (p.st === 0) { p.next -= dt; let g = p.to || aim(p) || (p.to = corner(p)); if (p.to && Math.hypot(p.to[0] - p.x, p.to[1] - p.z) < 1) { p.to = null; relocate(p); g = aim(p); } if (g) { tx = g[0]; tz = g[1]; sp = p.base; // about to step onto a street? then wait at the kerb first
               const d = Math.hypot(tx - p.x, tz - p.z) || 1, ax = p.x + (tx - p.x) / d * .75, az = p.z + (tz - p.z) / d * .75; if (!onRoad(p.x, p.z) && onRoad(ax, az)) { let k = .75; const D = Math.min(26, d + 6); let end = null, rd = true; for (; k < D; k += .5) { const qx = p.x + (tx - p.x) / d * k, qz = p.z + (tz - p.z) / d * k; if (!onRoad(qx, qz, -.5)) { end = [qx, qz]; break; } } if (end) { p.st = 1; p.end = end; p.t = 0; } else { p.dir *= -1; p.to = null; sp = 0; } } }

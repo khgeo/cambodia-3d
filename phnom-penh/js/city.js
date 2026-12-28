@@ -1,10 +1,10 @@
 // 33,000 mapped footprints raised into shophouses, villas, condos and towers. Windows, balconies, shutters and
 // shop fronts are drawn in the shader; round the viewer real balconies, awnings, Khmer signs, tanks and wires are added.
 import * as THREE from 'three';
-import { HIDE, LOWZ, OUNALOM, OU_HIDE } from './landmarks.js?v=35';
-import { crowd, KINDS } from './human.js?v=35';
-import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=35';
-import { U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=35';
+import { HIDE, LOWZ, OUNALOM, OU_HIDE } from './landmarks.js?v=36';
+import { crowd, KINDS } from './human.js?v=36';
+import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=36';
+import { lite, U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=36';
 const WALL = [0xe8e6df, 0xf0eee8, 0xe9ddb8, 0xd9d8d2, 0xf1e7cd, 0xe3c77e, 0xecebe6, 0xcdd2d0, 0xe2b48c, 0xd5dfe2, 0xf3f0e8, 0xc8c4ba, 0xdfd9cc, 0xb7cfc4].map(rgb);
 const ROOF = [0x9c3f38, 0xa84c42, 0x8a4038, 0x86a9bd, 0x5f8a78, 0xcfccc4, 0xb9b6ae, 0xd9d6ce, 0x6f94ad, 0x8f8a80].map(rgb);
 const TOWER = [0x9fb4c2, 0xb9c4c7, 0xcfcabd, 0xddd7ca, 0xa9b8b2, 0xe5e1d6].map(rgb);
@@ -154,7 +154,7 @@ export function makeStreet(scene, city, roads) {
     const o = new THREE.Group(), IM = new THREE.Matrix4(), inst = (g, m, n, sh) => { const q = new THREE.InstancedMesh(g, m, n); q.userData.keep = 1; q.castShadow = sh; q.receiveShadow = true; o.add(q); return q; };
     bikes.forEach((l, k) => { if (!l.length) return; const m = inst(parkedBike()[k], vehicleMat, l.length, true); l.forEach((b, i) => m.setMatrixAt(i, IM.makeRotationY(b[3]).setPosition(b[0], b[1], b[2]))); m.computeBoundingSphere(); });
     const pk = carPack(); if (pk && cars.length) { const by = {}, names = ['SUV', 'Sedan', 'Hatchback', 'Offroad', 'Pickup', 'minivan'].filter(n => pk[n]), CC = [0xf1f1ef, 0x111214, 0xb9bdc0, 0xf1f1ef, 0x5f6469, 0x6d1518], cl = new THREE.Color(); for (const c of cars) (by[names[c[3] * names.length | 0]] ||= []).push(c); for (const [n, l] of Object.entries(by)) for (const p of pk[n].parts) { const m = inst(p.geo, p.mat, l.length, !p.mat.transparent); l.forEach((c, i) => { m.setMatrixAt(i, IM.makeRotationY(c[2]).setPosition(c[0], roads.top(c[0], c[1]), c[1])); if (p.paint) m.setColorAt(i, cl.set(CC[c[4] * 6 | 0])); }); m.computeBoundingSphere(); } }
-    if (sit.length) { const by = {}; for (const s of sit) (by[['man', 'woman', 'man2', 'woman2'][s[0] * 13 + s[1] * 7 & 3]] ||= []).push(s); for (const [k, l] of Object.entries(by)) { const c = crowd(k, l.length); c.m.userData.keep = 1; l.forEach((s, i) => { c.m.setMatrixAt(i, IM.makeRotationY(s[2]).setPosition(s[0], roads.top(s[0], s[1]), s[1])); c.P.setXYZW(i, 0, 0, s[3], !s[3] || (i % 3 === 0) ? .75 : 0); const r = hash(s[0], s[1]); c.dress(i, r, r * 7 % 1, r * 13 % 1); }); o.add(c.m); } } o.userData.obs = obs;
+    if (sit.length) { const by = {}; for (const s of sit) (by[['man', 'woman', 'man2', 'woman2'][s[0] * 13 + s[1] * 7 & 3]] ||= []).push(s); for (const [k, l] of Object.entries(by)) { const c = crowd(k, l.length); c.m.userData.keep = 1; l.forEach((s, i) => { c.m.setMatrixAt(i, IM.makeRotationY(s[2]).setPosition(s[0], roads.top(s[0], s[1]), s[1])); c.P.setXYZW(i, 0, 0, s[3], !s[3] || (i % 3 === 0) ? .75 : 0); const r = hash(s[0], s[1]); c.dress(i, r, r * 7 % 1, r * 13 % 1); }); o.add(c.m); } } o.userData.obs = obs; o.userData.at = [x0 + CS / 2, z0 + CS / 2]; o.userData.lod = o.children.filter(q => q.isInstancedMesh).map(q => ({ q, hi: q.geometry, lo: null, s: q.material === vehicleMat ? .09 : q.geometry.attributes.aW0 ? .07 : .2 })); o.userData.far = false;
     if (B.p.length) { const m = new THREE.Mesh(B.build(), vm); m.castShadow = m.receiveShadow = true; o.add(m); }
     if (sp.length) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2)); q.computeVertexNormals(); o.add(new THREE.Mesh(q, sm)); }
     if (L.length) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); o.add(new THREE.LineSegments(q, lm)); }
@@ -164,5 +164,6 @@ export function makeStreet(scene, city, roads) {
   let fine = new Map(); const FK = (x, z) => Math.floor(x / 5) * 100003 + Math.floor(z / 5), index = () => { fine = new Map(); for (const o of live.values()) for (const e of o.userData.obs || []) { const k = FK(e[0], e[1]), a = fine.get(k); a ? a.push(e) : fine.set(k, [e]); } };
   return { *obstacles(x, z) { const i = Math.floor(x / 5), j = Math.floor(z / 5); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = fine.get((i + a) * 100003 + j + b); if (l) yield* l; } }, get live() { return live; }, update(x, z, on) { const n0 = live.size; let ch = false; const R = on ? (PHONE ? 1 : 2) : -1, ci = Math.floor(x / CS), cj = Math.floor(z / CS); sm.emissiveIntensity = U.night.value * .75; lamp.color.setScalar(.6).lerp(new THREE.Color(3, 2.3, 1.4), U.night.value);
     for (const [k, o] of live) { const [i, j] = k.split(',').map(Number); if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) > R + 1 || !on) { scene.remove(o); o.traverse(m => { if (m.userData.keep) m.dispose(); else if (m.geometry) m.geometry.dispose(); }); live.delete(k); ch = true; } } if (ch) index();
+    for (const o of live.values()) { const [a, b] = o.userData.at, d = Math.hypot(Math.max(0, Math.abs(U.cam.value.x - a) - CS / 2), Math.max(0, Math.abs(U.cam.value.z - b) - CS / 2), U.cam.value.y), far = d > (o.userData.far ? 46 : 54); if (far !== o.userData.far) { o.userData.far = far; for (const l of o.userData.lod) l.q.geometry = far ? l.lo ||= lite(l.hi, l.s) : l.hi; } }
     if (!on) return; let best = null, bd = 9; for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const k = (ci + i) + ',' + (cj + j), d = Math.hypot(i, j); if (!live.has(k) && d < bd) { bd = d; best = [k, ci + i, cj + j]; } } if (best) { const o = cell(best[1], best[2]); live.set(best[0], o); scene.add(o); index(); } } };
 }
