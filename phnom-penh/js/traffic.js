@@ -1,13 +1,13 @@
 // Traffic and people who look out for each other. Vehicles keep lanes, stop at red lights, give way at crossings and
 // brake for anyone in front. People keep to the pavement, step round parked bikes, wait at the kerb and cross in gaps.
 import * as THREE from 'three';
-import { trafficKit } from './vehicles.js?v=45';
-import { crowd, KINDS } from './human.js?v=45';
-import { lite, U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=45';
+import { trafficKit } from './vehicles.js?v=46';
+import { crowd, KINDS } from './human.js?v=46';
+import { lite, U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=46';
 const HALF = Math.PI / 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function makeTraffic(scene, roads, city, street) {
   const Q = PHONE ? .5 : 1, A = [], R = rng(11), M = new THREE.Matrix4(), C = new THREE.Color(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sets = [];
-  function fill(k) { const n = Math.max(1, Math.round(k.n * Q)), ms = k.parts.map(p => { const m = new THREE.InstancedMesh(p.geo, p.mat, n); m.frustumCulled = false; m.castShadow = !p.glass; m.receiveShadow = true; scene.add(m); return m; }); for (let i = 0; i < n; i++) { const c = k.colors ? k.colors[R() * k.colors.length | 0] : 0xffffff; k.parts.forEach((p, j) => { if (p.paint) ms[j].setColorAt(i, C.set(c)); }); A.push({ id: A.length, ms, i, len: k.len, hw: k.bike ? .38 : k.slow ? .72 : .92, bike: !!k.bike, sp: (k.bike ? 8 : k.slow || 7.5) * (.8 + R() * .4), lane: R(), r: -1, v: 0 }); } sets.push(...ms); }
+  function fill(k) { const n = Math.max(1, Math.round(k.n * Q)), ms = k.parts.map(p => { const m = new THREE.InstancedMesh(p.geo, p.mat, n); m.frustumCulled = false; m.castShadow = !p.glass; m.receiveShadow = true; scene.add(m); return m; }); for (let i = 0; i < n; i++) { const c = k.colors ? k.colors[R() * k.colors.length | 0] : 0xffffff; for (const m of ms) m.userData.q = k.bike ? .09 : .16; k.parts.forEach((p, j) => { if (p.paint) ms[j].setColorAt(i, C.set(c)); }); A.push({ id: A.length, ms, i, len: k.len, hw: k.bike ? .38 : k.slow ? .72 : .92, bike: !!k.bike, sp: (k.bike ? 8 : k.slow || 7.5) * (.8 + R() * .4), lane: R(), r: -1, v: 0 }); } sets.push(...ms); }
   const hd = new THREE.InstancedMesh(new THREE.SphereGeometry(.075, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.4, 3) }), 240), tl = new THREE.InstancedMesh(new THREE.SphereGeometry(.055, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, .15, .1) }), 240); hd.frustumCulled = tl.frustumCulled = false; scene.add(hd, tl);
 
   /* signals: crossings of two larger streets; phases follow the heading of the main one */
@@ -65,7 +65,7 @@ export function makeTraffic(scene, roads, city, street) {
         if (v.px === undefined) return; M.compose(P.set(v.px, (v.y || 0) + .12, v.pz), q.setFromAxisAngle(Y, v.h), one); for (const m of v.ms) m.setMatrixAt(v.i, M); if (hd.visible) { const s = Math.sin(v.h), c = Math.cos(v.h), l = v.len / 2; M.makeTranslation(v.px + s * l, (v.y || 0) + .85, v.pz + c * l); hd.setMatrixAt(idx, M); M.makeTranslation(v.px - s * l, (v.y || 0) + .8, v.pz - c * l); tl.setMatrixAt(idx, M); } });
       for (const m of sets) m.instanceMatrix.needsUpdate = true; hd.instanceMatrix.needsUpdate = tl.instanceMatrix.needsUpdate = true;
 
-      { const f = U.cam.value.y > (far ? 34 : 40); if (f !== far) { far = f; for (const k in crowds) { const c = crowds[k]; c.hi ||= c.m.geometry; c.m.geometry = far ? c.lo ||= lite(c.hi, .07) : c.hi; } } }
+      { const f = U.cam.value.y > (far ? 34 : 40); if (f !== far) { far = f; for (const m of sets) { const u = m.userData; u.hi ||= m.geometry; m.geometry = far ? u.lo ||= lite(u.hi, u.q || .16) : u.hi; } for (const k in crowds) { const c = crowds[k]; c.hi ||= c.m.geometry; c.m.geometry = far ? c.lo ||= lite(c.hi, .07) : c.hi; } } }
       tick++; for (const p of L) { const cr = crowds[p.k]; if (first || p.r < 0 || Math.hypot(p.x - x, p.z - z) > 125) pspawn(p, x, z); if (p.r < 0) { cr.m.setMatrixAt(p.i, zero); continue; } p.t += dt; let tx = 0, tz = 0, sp = 0, face = null; const road = roads.R[p.r];
         if (p.st === 0) { p.next -= dt; let g = p.to || aim(p) || (p.to = corner(p)); if (p.to && Math.hypot(p.to[0] - p.x, p.to[1] - p.z) < 1) { p.to = null; relocate(p); g = aim(p); } if (g) { tx = g[0]; tz = g[1]; sp = p.base; // about to step onto a street? then wait at the kerb first
               const d = Math.hypot(tx - p.x, tz - p.z) || 1, ax = p.x + (tx - p.x) / d * .75, az = p.z + (tz - p.z) / d * .75; if (!onRoad(p.x, p.z) && onRoad(ax, az)) { let k = .75; const D = Math.min(26, d + 6); let end = null, rd = true; for (; k < D; k += .5) { const qx = p.x + (tx - p.x) / d * k, qz = p.z + (tz - p.z) / d * k; if (!onRoad(qx, qz, -.5)) { end = [qx, qz]; break; } } if (end) { p.st = 1; p.end = end; p.t = 0; } else { p.dir *= -1; p.to = null; sp = 0; } } }

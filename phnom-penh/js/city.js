@@ -1,10 +1,10 @@
 // 33,000 mapped footprints raised into shophouses, villas, condos and towers. Windows, balconies, shutters and
 // shop fronts are drawn in the shader; round the viewer real balconies, awnings, Khmer signs, tanks and wires are added.
 import * as THREE from 'three';
-import { HIDE, LOWZ, ROWS, OUNALOM, OU_HIDE } from './landmarks.js?v=45';
-import { crowd, KINDS } from './human.js?v=45';
-import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=45';
-import { lite, U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=45';
+import { HIDE, LOWZ, ROWS, OUNALOM, OU_HIDE } from './landmarks.js?v=46';
+import { crowd, KINDS } from './human.js?v=46';
+import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=46';
+import { lite, U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=46';
 const WALL = [0xe8e6df, 0xf0eee8, 0xe9ddb8, 0xd9d8d2, 0xf1e7cd, 0xe3c77e, 0xecebe6, 0xcdd2d0, 0xe2b48c, 0xd5dfe2, 0xf3f0e8, 0xc8c4ba, 0xdfd9cc, 0xb7cfc4].map(rgb);
 const ROOF = [0x9c3f38, 0xa84c42, 0x8a4038, 0x86a9bd, 0x5f8a78, 0xcfccc4, 0xb9b6ae, 0xd9d6ce, 0x6f94ad, 0x8f8a80].map(rgb);
 const TOWER = [0x9fb4c2, 0xb9c4c7, 0xcfcabd, 0xddd7ca, 0xa9b8b2, 0xe5e1d6].map(rgb);
@@ -83,6 +83,7 @@ export async function makeCity(D, scene, roads, ground, prog, FC, more = [], RV,
       quad(C, [p[0], 0, p[1]], [r[0], 0, r[1]], [r[0], h, r[1]], [p[0], h, p[1]], [nx, 0, nz], col, f); }
     // roof: tint from the satellite photo, pitched on houses and halls
     let rc = ROOF[(s * 97 % 1) * 10 | 0]; if (st === 2 || st === 3) rc = [.42, .41, .39]; if (smp) { const lin = smp.map(v => (v / 255) ** 2.2), mx = Math.max(...lin), k = clamp(.36 / Math.max(mx, .1), .8, 1.7); const g = (lin[0] + lin[1] + lin[2]) / 3; rc = mix3(rc, lin.map(v => clamp((g + (v - g) * (lin[1] < Math.min(lin[0], lin[2]) * .98 ? .5 : 1.35)) * k * 1.2, .04, .74)), .55); }
+    if (Math.hypot(cx - 1999, cz - 1069) < 4) rc = [.43, .42, .38];
     if (royal) rc = wat || park ? ROOFW : low && s > .3 ? ROOFR : ROOFW; const quadish = n === 4 && A / (len[0] * len[1]) > .84, pitch = quadish && (royal || (st === 5 && s < .8) || (st === 4 && s < .85) || (st === 0 && s2 < .22 && h < 13)) && A < 5200, up = [0, 1, 0];
     if (pitch) { const o = len[0] >= len[1] ? 0 : 1, a = ring[o], b2 = ring[(o + 1) % 4], c = ring[(o + 2) % 4], d = ring[(o + 3) % 4], w = Math.min(len[0], len[1]), L = Math.max(len[0], len[1]), rh = Math.min(st === 4 ? w * .16 : w * .34, 5), ov = .55; rec.pitch = rh;
       const ux = (b2[0] - a[0]) / L, uz = (b2[1] - a[1]) / L, vx = (d[0] - a[0]) / w, vz = (d[1] - a[1]) / w, g = (u, v, y) => [a[0] + ux * u + vx * v, y, a[1] + uz * u + vz * v], hip = st === 5 && s2 > .4 && L > w * 1.15 ? w * .42 : 0, yh = h + rh, sl = Math.hypot(rh, w / 2), n1 = [-vx * rh / sl, w / 2 / sl, -vz * rh / sl], n2 = [vx * rh / sl, w / 2 / sl, vz * rh / sl], y0 = h - .1, hv = hip ? hip : -ov;
