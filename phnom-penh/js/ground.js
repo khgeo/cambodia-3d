@@ -1,7 +1,7 @@
 // Satellite ground, river banks, moving water and the countryside out to the horizon.
 import * as THREE from 'three';
-import { OWN_GLSL } from './landmarks.js?v=27';
-import { U, dec, NOISE, PHONE, clamp, inRing, Grid } from './core.js?v=27';
+import { OWN_GLSL } from './landmarks.js?v=28';
+import { U, dec, NOISE, PHONE, clamp, inRing, Grid } from './core.js?v=28';
 const ESRI = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 const tx = (lon, z) => (lon + 180) / 360 * 2 ** z, ty = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z;
 function img(u) { return new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; const t = setTimeout(() => r(null), 12000); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); r(null); }; i.src = u; }); }
@@ -25,21 +25,24 @@ export function makeGround(L, scene, renderer) {
   const baseT = tex(bc), F = 34000, farR = [-F, -F, F, F], [fc, fg] = cv(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048, '#7d8a62'), farT = tex(fc);
   const NR = 760, [nc, ng] = cv(1536, 1536, '#888'), nearT = tex(nc); nearT.generateMipmaps = true;
   const nu = { value: new THREE.Vector4(0, 0, 1, 0) };
+  const openU = { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }; openU.value.needsUpdate = true; let openA = null, openN = 1024;
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tB: { value: baseT }, tN: { value: nearT }, uN: nu, uF: { value: new THREE.Vector4(X0, Z0, W, H) }, uWet: U.wet });
+    Object.assign(s.uniforms, { tB: { value: baseT }, tN: { value: nearT }, uN: nu, tO: openU, uF: { value: new THREE.Vector4(X0, Z0, W, H) }, uWet: U.wet });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D tB, tN; uniform vec4 uN, uF; uniform float uWet;\n' + NOISE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D tB, tN, tO; uniform vec4 uN, uF; uniform float uWet;\n' + NOISE)
       .replace('#include <color_fragment>', `vec3 c = texture2D(tB, (vW.xz - uF.xy) / uF.zw).rgb;
         vec2 q = (vW.xz - uN.xy) / uN.z; float e = max(abs(q.x - .5), abs(q.y - .5)); if (uN.w > 0.) c = mix(c, texture2D(tN, q).rgb, uN.w * (1. - smoothstep(.4, .49, e)));
         vec3 cg = texture2D(tB, (vW.xz - uF.xy) / uF.zw, 2.).rgb; if (uN.w > 0.) cg = mix(cg, texture2D(tN, q, 3.4).rgb, uN.w * (1. - smoothstep(.4, .49, e))); float lum = dot(c, vec3(.3,.6,.1)), d = distance(cameraPosition, vW), gg = cg.g - max(cg.r, cg.b) + (d < 300. ? (vn(vW.xz * 2.7) - .5) * .004 : 0.), green = smoothstep(.02, .02 + mix(.004, .02, smoothstep(100., 900., d)), gg);
         c = mix(vec3(lum), c, 1.18) * 1.12;
+        float op = texture2D(tO, (vW.xz - uF.xy) / uF.zw).r; { float wn = d < 2600. ? vn(vW.xz * .045) * .6 + vn(vW.xz * .21) * .4 : .5; op *= smoothstep(.12, .42, wn + op * .3); }
         // close up, the photo gives way to paving, soil and grass in its own colour
         float roofs = (1. - green) * (1. - smoothstep(700., 3800., d)); // roof colours in the photo would stain the ground beside the 3D buildings
         c = mix(c, mix(vec3(lum), vec3(.34, .32, .285), .6), roofs * .85); c = mix(c, min(c, vec3(.40, .385, .355)), 1. - green); c = mix(c, c * 1.35 + vec3(.012, .022, .004), green * (1. - smoothstep(.02, .16, lum)));
         float k = 1. - smoothstep(160., 1100., d);
         if (k > 0.) { float n = fbm(vW.xz * .35), f = vn(vW.xz * 6.), nr = 1. - smoothstep(6., 38., d), h = vn(vW.xz * 47.), h2 = vn(vW.xz * 115.), dirt = smoothstep(.5, .68, fbm(vW.xz * .16 + 11.)); vec3 pave = mix(vec3(.29,.28,.26), vec3(.39,.375,.35), n) * (.88 + .2 * f); vec2 g = abs(fract(vW.xz * .4) - .5); pave *= 1. - .22 * smoothstep(.485, .496, max(g.x, g.y)) * (1. - smoothstep(20., 80., d)); pave *= 1. - .28 * smoothstep(.62, .85, fbm(vW.xz * .8 + 31.)); pave = mix(pave, vec3(.30, .245, .185) * (.75 + .5 * f), dirt * .7); pave *= 1. + nr * ((h - .5) * .3 + (h2 - .5) * .3);
           vec3 lawn = mix(vec3(.07,.115,.03), vec3(.15,.185,.065), n) * (.72 + .5 * f); lawn = mix(lawn, vec3(.21,.165,.105), smoothstep(.6, .8, fbm(vW.xz * .5 + 4.)) * .55); lawn *= 1. + nr * ((h - .5) * .9 + (h2 - .5) * .9); c = mix(c, mix(mix(pave, vec3(lum) * vec3(1.05, 1., .92), .3), lawn, green), k * .93); }
+        if (op > .01) { float g1 = d < 1500. ? vn(vW.xz * .13 + 7.) * .55 + vn(vW.xz * .9) * .3 + .08 : .47; vec3 wd = mix(vec3(.27, .215, .14), vec3(.115, .155, .05), smoothstep(.34, .6, g1)); if (d < 60.) wd *= .8 + .4 * vn(vW.xz * 23.); c = mix(c, wd, op * .82 * (1. - green)); }
         c *= mix(1., .62, uWet); diffuseColor.rgb = c;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(.95, .32 + .4 * vn(vW.xz * .2), uWet);');
   };
@@ -74,7 +77,11 @@ export function makeGround(L, scene, renderer) {
         vec3 c = mix(silt * mix(1., .1, uNight), sky, clamp(f + .1, 0., 1.)); c += vec3(1., .9, .7) * pow(max(dot(R, uSun), 0.), 380.) * 5. * (1. - uNight);
         gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` }));
   Object.assign(water.material.uniforms, { uTime: U.time, uNight: U.night, uSun: U.sun }); water.renderOrder = 4; scene.add(water);
-  const G = { parks: PK, lawn(x, z) { for (const r of lawnG.near(x, z, 1)) if (inRing(r, x, z)) return true; return false; }, land, water, frame: L.frame, canvas: bc, px: null, S, X0, Z0, bw, ok: 0,
+  // how built-up each spot is: open lots turn to soil and weeds instead of paving
+  const built = list => { const n = openN, a = new Float32Array(n * n), cx = W / n, cz = H / n; for (const b of list) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of b.ring) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } const i0 = (x0 - X0) / cx | 0, i1 = (x1 - X0) / cx | 0, j0 = (z0 - Z0) / cz | 0, j1 = (z1 - Z0) / cz | 0, v = b.A / (cx * cz) / ((i1 - i0 + 1) * (j1 - j0 + 1)); for (let j = Math.max(0, j0); j <= Math.min(n - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(n - 1, i1); i++) a[j * n + i] += v; }
+    const t = new Float32Array(n * n), r = 2; for (let k = 0; k < 2; k++) { for (let j = 0; j < n; j++) { let s = 0; for (let i = -r; i < n; i++) { if (i + r < n) s += a[j * n + i + r]; if (i - r - 1 >= 0) s -= a[j * n + i - r - 1]; if (i >= 0) t[j * n + i] = s / (2 * r + 1); } } for (let i = 0; i < n; i++) { let s = 0; for (let j = -r; j < n; j++) { if (j + r < n) s += t[(j + r) * n + i]; if (j - r - 1 >= 0) s -= t[(j - r - 1) * n + i]; if (j >= 0) a[j * n + i] = s / (2 * r + 1); } } }
+    openA = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) { const u = Math.min(1, Math.max(0, (.24 - a[i]) / .16)); openA[i] = 255 * u * u * (3 - 2 * u); } const x = new THREE.DataTexture(openA, n, n, THREE.RedFormat); x.magFilter = x.minFilter = THREE.LinearFilter; x.unpackAlignment = 1; x.needsUpdate = true; openU.value = x; };
+  const G = { built, open(x, z) { if (!openA) return 0; const i = (x - X0) / W * openN | 0, j = (z - Z0) / H * openN | 0; return i < 0 || j < 0 || i >= openN || j >= openN ? 0 : openA[j * openN + i] / 255; }, parks: PK, lawn(x, z) { for (const r of lawnG.near(x, z, 1)) if (inRing(r, x, z)) return true; return false; }, land, water, frame: L.frame, canvas: bc, px: null, S, X0, Z0, bw, ok: 0,
     async load(prog) {
       G.ok = await mosaic(bc, bg, L.frame, 15, () => { baseT.needsUpdate = true; }, (n, t) => { if (t) G.total = t; prog && prog(n / G.total); });
       try { G.px = bg.getImageData(0, 0, bc.width, bc.height).data; } catch { G.px = null; }

@@ -1,11 +1,11 @@
 // Sun, sky, clouds, night and rain.
 import * as THREE from 'three';
 import { makeCloudDome } from '../../js/skyclouds.js';
-import { U, PHONE, lerp } from './core.js?v=27';
+import { U, PHONE, lerp } from './core.js?v=28';
 const T = { // sun height, bearing, sun colour, sun power, sky light, zenith, horizon, exposure
-  day: [50, 128, 0xfff1dc, 3.5, 1.0, 0x3f78bd, 0xc6d9e6, .92, 0], dusk: [9, 283, 0xffa45c, 3.1, .72, 0x41578f, 0xf0b98c, .98, .38], night: [38, 210, 0x9db6ea, .55, 1.0, 0x0c1530, 0x2a2c40, 1.2, 1] };
+  day: [50, 128, 0xfff0d6, 3.9, .84, 0x3a74bd, 0xbcd3e4, .92, 0], dusk: [9, 283, 0xffa45c, 3.1, .72, 0x41578f, 0xf0b98c, .98, .38], night: [38, 210, 0x9db6ea, .55, 1.0, 0x0c1530, 0x2a2c40, 1.2, 1] };
 export function makeSky(scene, renderer, cam) {
-  const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f6a, 1); sun.castShadow = true; const SM = PHONE ? 1536 : 4096; sun.shadow.mapSize.set(SM, SM); sun.shadow.bias = -.00025; scene.add(sun, sun.target, hemi); scene.fog = new THREE.Fog(0xffffff, 3500, 30000);
+  const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f6a, 1); sun.castShadow = true; const SM = PHONE ? 1536 : 4096; sun.shadow.mapSize.set(SM, SM); sun.shadow.bias = -.00025; scene.add(sun, sun.target, hemi); scene.fog = new THREE.Fog(0xffffff, 4500, 32000);
   const uz = { value: new THREE.Color() }, uh = { value: new THREE.Color() }, us = { value: new THREE.Color() };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uz, uh, us, uSun: U.sun, uNight: U.night }, vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }', fragmentShader: `varying vec3 v; uniform vec3 uz, uh, us, uSun; uniform float uNight; float h(vec3 p){ return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
     void main(){ vec3 d = normalize(v); float t = pow(clamp(d.y, 0., 1.), .48); vec3 c = mix(uh, uz, t); float s = max(dot(d, uSun), 0.); c += us * (pow(s, 6.) * .13 + pow(s, 60.) * .3) * (1. - uNight * .8) + us * smoothstep(.99965, .9998, s) * mix(14., 3., uNight); vec3 q = floor(d * 210.); c += vec3(step(.9985, h(q))) * uNight * smoothstep(.05, .3, d.y) * .8; gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
