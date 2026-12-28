@@ -1,9 +1,9 @@
 // Traffic and people who look out for each other. Vehicles keep lanes, stop at red lights, give way at crossings and
 // brake for anyone in front. People keep to the pavement, step round parked bikes, wait at the kerb and cross in gaps.
 import * as THREE from 'three';
-import { trafficKit } from './vehicles.js?v=43';
-import { crowd, KINDS } from './human.js?v=43';
-import { lite, U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=43';
+import { trafficKit } from './vehicles.js?v=44';
+import { crowd, KINDS } from './human.js?v=44';
+import { lite, U, clamp, lerp, rng, inRing, Grid, Builder, rgb, PHONE } from './core.js?v=44';
 const HALF = Math.PI / 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function makeTraffic(scene, roads, city, street) {
   const Q = PHONE ? .5 : 1, A = [], R = rng(11), M = new THREE.Matrix4(), C = new THREE.Color(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sets = [];
@@ -84,7 +84,7 @@ export function makeTraffic(scene, roads, city, street) {
         // never step into the body of a vehicle, moving or not; when one closes in, slide out sideways
         for (const o of around(cellV, p.x, p.z)) { if (o.px === undefined || Math.abs(o.px - p.x) > 6 || Math.abs(o.pz - p.z) > 6) continue; const s = Math.sin(o.h), c = Math.cos(o.h), dx = p.x - o.px, dz = p.z - o.pz, A = dx * s + dz * c, B = dx * c - dz * s, ea = o.len / 2 + .22 - Math.abs(A), eb = o.hw + .22 - Math.abs(B); if (ea <= 0 || eb <= 0) continue; const m = Math.min(ea, eb, 1.6 * dt + p.v * dt), k = eb < ea ? [c * Math.sign(B || 1), -s * Math.sign(B || 1)] : [s * Math.sign(A), c * Math.sign(A)], nx = p.x + k[0] * m, nz = p.z + k[1] * m; if (!inB(nx, nz)) { p.x = nx; p.z = nz; } }
         if ((p.id + tick) % 10 === 0) { let bad = false; for (const e of street.obstacles(p.x, p.z)) if (e[3]) { const dx = p.x - e[0], dz = p.z - e[1]; if (Math.abs(dx * Math.sin(e[2]) + dz * Math.cos(e[2])) < e[3] - .15 && Math.abs(dx * Math.cos(e[2]) - dz * Math.sin(e[2])) < e[4] - .12) { bad = true; break; } } if (bad) { p.r = -1; cr.m.setMatrixAt(p.i, zero); continue; } }
-        if (p.st === 0 && !p.to && p.v > .1) { const a = road.pts[p.j - 1], b = road.pts[p.j], dx = b[0] - a[0], dz = b[1] - a[1], ll = Math.hypot(dx, dz) || 1; p.s = ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / ll; if (p.s > ll && p.j < road.pts.length - 1) { p.j++; p.s = 0; } else if (p.s < 0 && p.j > 1) { p.j--; p.s = Math.hypot(road.pts[p.j][0] - road.pts[p.j - 1][0], road.pts[p.j][1] - road.pts[p.j - 1][1]); } }
+        if (p.st === 0 && !p.to && p.v > .1) { p.j = Math.max(1, Math.min(road.pts.length - 1, p.j | 0)); const a = road.pts[p.j - 1], b = road.pts[p.j], dx = b[0] - a[0], dz = b[1] - a[1], ll = Math.hypot(dx, dz) || 1; p.s = ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / ll; if (p.s > ll && p.j < road.pts.length - 1) { p.j++; p.s = 0; } else if (p.s < 0 && p.j > 1) { p.j--; p.s = Math.hypot(road.pts[p.j][0] - road.pts[p.j - 1][0], road.pts[p.j][1] - road.pts[p.j - 1][1]); } }
         p.ph += p.v * dt * 4.0 / p.sc; if (!((p.id + tick) % 4) || p.gy === undefined) p.ty = roads.top(p.x, p.z); p.gy = p.gy === undefined || first ? p.ty : lerp(p.gy, p.ty, 1 - Math.exp(-dt * 14)); const idle = p.st === 2 && p.seed * 100 % 1 < .5 ? 1 : 0; P.set(p.x, p.gy, p.z); M.compose(P, q.setFromAxisAngle(Y, p.h), new THREE.Vector3(p.sc, p.sc, p.sc)); cr.m.setMatrixAt(p.i, M); cr.P.setXYZW(p.i, p.ph, clamp(p.v / 1.05, 0, 1.12), 0, idle); }
       for (const k in crowds) { crowds[k].m.instanceMatrix.needsUpdate = true; crowds[k].P.needsUpdate = true; } first = false; } };
   return api;
