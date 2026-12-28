@@ -1,9 +1,9 @@
 // Evening life by the river: restaurant terraces along Sisowath Quay, and the night market with its strings of bulbs, mats and shoppers.
 import * as THREE from 'three';
-import { U, PHONE, rng, rgb, inRing, hash } from './core.js?v=57';
-import { LB, K, surf, STEAM } from './landmarks.js?v=57';
-import { makePuffs } from './puffs.js?v=57';
-import { halos, pools } from './lights.js?v=57';
+import { U, PHONE, rng, rgb, inRing, hash } from './core.js?v=58';
+import { LB, K, surf, STEAM } from './landmarks.js?v=58';
+import { makePuffs } from './puffs.js?v=58';
+import { halos, pools } from './lights.js?v=58';
 export function makeEvening(scene, plan, mat, city, roads) {
   const R = rng(515), B = new LB(), people = [], solid = [], bulbs = [], glow = [], WARM = [1, .56, .2]; let fronts = 0, sign = null; const where = [];
   const line = (a, b, n, sag, c, s = .3) => { for (let i = 0; i <= n; i++) { const t = i / n; bulbs.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t, c, s]); } };
