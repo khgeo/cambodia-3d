@@ -1,12 +1,12 @@
 // People: bodies from the MakeHuman project (CC0) dressed in simulated cloth, bent smoothly at the joints on the GPU.
 // Built by tools/people.py; each person gets their own skin tone, shirt and trousers.
 import * as THREE from 'three';
-import { U } from './core.js?v=33';
+import { U } from './core.js?v=34';
 export const KINDS = ['man', 'woman', 'man2', 'woman2', 'student', 'monk', 'elder'];
 const G = {}; let map = null;
 export async function loadPeople() {
   try {
-    const r = await fetch('data/people.bin.gz?v=1'); let b = await r.arrayBuffer(); const h = new Uint8Array(b, 0, 2); if (h[0] === 31 && h[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    let b = await (window.DL ? DL.get('data/people.bin.gz?v=1') : fetch('data/people.bin.gz?v=1').then(r => r.arrayBuffer())); const h = new Uint8Array(b, 0, 2); if (h[0] === 31 && h[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let p = 4 + n; const take = (T, k) => { const s = b.slice(p, p + k * T.BYTES_PER_ELEMENT); p += s.byteLength; return new T(s); };
     for (const o of head) { const v = take(Int16Array, o.nv * 3), uv = take(Uint16Array, o.nv * 2), ix = take(Uint16Array, o.ni), nn = take(Int8Array, o.nv * 3), w = take(Uint8Array, o.nv * 11), sl = take(Uint8Array, o.nv), P = new Float32Array(o.nv * 3), W = [0, 1, 2].map(() => new Uint8Array(o.nv * 4)); for (let i = 0; i < P.length; i++) P[i] = v[i] / 8000; for (let i = 0; i < o.nv; i++) { for (let k = 0; k < 11; k++) W[k >> 2][i * 4 + (k & 3)] = w[i * 11 + k]; W[2][i * 4 + 3] = sl[i]; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true)); W.forEach((a, k) => g.setAttribute('aW' + k, new THREE.BufferAttribute(a, 4, true))); g.setIndex(new THREE.BufferAttribute(ix, 1)); const j = o.j, yz = (a, c) => [(a[1] + (c || a)[1]) / 2, (a[2] + (c || a)[2]) / 2]; g.userData.J = [...yz(j.hipL, j.hipR), ...yz(j.kneeL, j.kneeR), ...yz(j.ankL, j.ankR), ...yz(j.shL, j.shR), ...yz(j.elL, j.elR), ...yz(j.neck)]; G[o.k] = g; }
