@@ -1,8 +1,8 @@
 // Fights: direct control of the lion, stone lions possessed by the mist, and the seven-headed naga of the Wat Phnom stairs.
 import * as THREE from 'three';
-import { U, NOISE, PHONE, Builder, rng, rgb, clamp, lerp, smooth } from './core.js?v=60';
-import { makeLion, stone } from './lion.js?v=60';
-import { flameMat } from './erakit.js?v=60';
+import { U, NOISE, PHONE, Builder, rng, rgb, clamp, lerp, smooth } from './core.js?v=61';
+import { makeLion, stone } from './lion.js?v=61';
+import { flameMat } from './erakit.js?v=61';
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V0 = 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 /* ---------- the naga ---------- */
 function makeNaga() {
