@@ -1,7 +1,7 @@
 // Tap a building: what is known about it, then its floors lift apart one above the other. Rooms inside are only an illustration.
 import * as THREE from 'three';
-import { bike } from './vehicles.js?v=64';
-import { U, Builder, rng, rgb, shade, clamp, lerp, area, inRing, PHONE } from './core.js?v=64';
+import { bike } from './vehicles.js?v=65';
+import { U, Builder, rng, rgb, shade, clamp, lerp, area, inRing, PHONE } from './core.js?v=65';
 const CELL = 2, NOPE = new Set(['wall', 'indepx', 'lawn']), CALM = new Set(['tuolsleng', 'phnom', 'sihanouk', 'silver', 'palace', 'moonlight']); // memorial, royal and sacred places are shown with their text only
 const TX = {
   km: { b: 'អគារ', house: 'ផ្ទះ', apt: 'អាផាតមិន', com: 'អគារពាណិជ្ជកម្ម', ind: 'រោងចក្រ ឬឃ្លាំង', rel: 'អគារសាសនា', sch: 'សាលារៀន', hos: 'មន្ទីរពេទ្យ', pub: 'អគារសាធារណៈ', lm: 'ទីតាំងសំខាន់', h: 'កម្ពស់', f: 'ចំនួនជាន់', a: 'ផ្ទៃបាត', t: 'ផ្ទៃសរុប', s: 'ផ្លូវ', w: 'ទីតាំង', c: 'កូអរដោនេ', src: 'ប្រភព', abt: 'ប្រហែល ', m: 'ម', m2: 'ម²', k: 'សង្កាត់', d: 'ខណ្ឌ', g: 'ជាន់ផ្ទាល់ដី', fl: n => 'ជាន់ទី ' + n, fr: (a, b) => `ជាន់ទី ${a}–${b}`, gr: b => `ជាន់ផ្ទាល់ដី–${b}`, roof: 'ដំបូល', part: n => 'ផ្នែកទី ' + n, ex: 'បំបែកជាន់', in: 'នៅទីនេះ', load: 'កំពុងសួរ OpenStreetMap…', none: 'OpenStreetMap មិនទាន់មានឈ្មោះអគារនេះ', off: 'មិនអាចភ្ជាប់ OpenStreetMap បានទេ', play: 'មើលខាងក្នុង', noteT: 'បន្ទប់ជារូបគំនូរប៉ុណ្ណោះ', note: 'រមូរម៉ៅស៍ ដើម្បីមើលម្ដងមួយជាន់។ បន្ទប់ជារូបគំនូរប៉ុណ្ណោះ', here: 'ជិះពីទីនេះ', tip: 'ចុចលើអគារណាមួយ' },

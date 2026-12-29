@@ -1,12 +1,12 @@
 // Places you can walk into: the dome hall of Central Market and the galleries of the National Museum. Proportions and colours follow visitors' photographs; stalls and exhibits are simplified.
 import * as THREE from 'three';
-import { LB, surf } from './landmarks.js?v=64';
+import { LB, surf } from './landmarks.js?v=65';
 // the figures are carved by tools/statues.mjs and kept as small whole numbers
 const FIGS = {}; let figs = null; export const statues = () => figs ||= fetch('data/statues.bin.gz?v=1').then(async r => { if (!r.ok) throw new Error(r.status); let b = await r.arrayBuffer(); const h = new Uint8Array(b, 0, 2); if (h[0] === 31 && h[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); const V = new DataView(b), n = V.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n; for (const [id, nv, ni] of H) { const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ao = new Float32Array(nv), idx = new Uint32Array(ni); for (let c = 0; c < 3; c++) { let q = 0; for (let i = 0; i < nv; i++, o += 2) pos[i * 3 + c] = (q += V.getInt16(o, true)) / 4000; } for (let c = 0; c < 3; c++) for (let i = 0; i < nv; i++) nor[i * 3 + c] = V.getInt8(o++) / 127; for (let i = 0; i < nv; i++) ao[i] = V.getUint8(o++) / 255; let q = 0; for (let i = 0; i < ni; i++, o += 2) idx[i] = q += V.getInt16(o, true); FIGS[id] = [{ pos, nor, ao, idx }]; } }).catch(e => { console.warn('statues', e); figs = null; }); const figure = id => FIGS[id] || [];
-import { house } from './house.js?v=64';
-import { STONE } from './refl.js?v=64';
-import { U, rng, rgb, clamp, NOISE } from './core.js?v=64';
-import { crowd } from './human.js?v=64';
+import { house } from './house.js?v=65';
+import { STONE } from './refl.js?v=65';
+import { U, rng, rgb, clamp, NOISE } from './core.js?v=65';
+import { crowd } from './human.js?v=65';
 const PI = Math.PI, q90 = PI / 2, C = (h, k = 0) => surf(rgb(h), k), sh = (c, k) => surf([c[0] * k, c[1] * k, c[2] * k], c.k || 0), OUT = c => surf(c, (c.k || 0) + 20);
 // surfaces: 1 glazed tiles, 2 boards, 3 lit glass, 4 metal, 5 stone, 6 lattice to the daylight, 7 lamp, 8 slats, 9 grass, 10 brick, 11 water; +20 = open air
 function material(o) {
