@@ -1,7 +1,7 @@
 // Virtual visits: walk on foot, climb steps, go inside, read or hear the story, collect stamps and take postcards.
 import * as THREE from 'three';
-import { U, clamp, lerp, PHONE } from './core.js?v=62';
-import { makeRoom, statues } from './indoor.js?v=62';
+import { U, clamp, lerp, PHONE } from './core.js?v=63';
+import { makeRoom, statues } from './indoor.js?v=63';
 const CHECK = ['Checked December 2026. Please confirm before you go.', 'ពិនិត្យខែធ្នូ ២០២៦។ សូមបញ្ជាក់ម្ដងទៀតមុនទៅ។'];
 // at: world point to stand on; to: point to look at. Hours and prices: museum and tourism pages, December 2026
 export const VISITS = [

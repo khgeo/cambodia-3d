@@ -1,7 +1,7 @@
 // Satellite ground, river banks, moving water and the countryside out to the horizon.
 import * as THREE from 'three';
-import { OWN_GLSL } from './landmarks.js?v=62';
-import { U, dec, NOISE, PHONE, clamp, inRing, Grid } from './core.js?v=62';
+import { OWN_GLSL } from './landmarks.js?v=63';
+import { U, dec, NOISE, PHONE, clamp, inRing, Grid } from './core.js?v=63';
 const ESRI = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 const tx = (lon, z) => (lon + 180) / 360 * 2 ** z, ty = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z;
 function img(u) { return new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; const t = setTimeout(() => r(null), 12000); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); r(null); }; i.src = u; }); }

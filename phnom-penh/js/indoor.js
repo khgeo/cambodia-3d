@@ -1,23 +1,24 @@
 // Places you can walk into: the dome hall of Central Market and the galleries of the National Museum. Proportions and colours follow visitors' photographs; stalls and exhibits are simplified.
 import * as THREE from 'three';
-import { LB, surf } from './landmarks.js?v=62';
+import { LB, surf } from './landmarks.js?v=63';
 // the figures are carved by tools/statues.mjs and kept as small whole numbers
 const FIGS = {}; let figs = null; export const statues = () => figs ||= fetch('data/statues.bin.gz?v=1').then(async r => { if (!r.ok) throw new Error(r.status); let b = await r.arrayBuffer(); const h = new Uint8Array(b, 0, 2); if (h[0] === 31 && h[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); const V = new DataView(b), n = V.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n; for (const [id, nv, ni] of H) { const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ao = new Float32Array(nv), idx = new Uint32Array(ni); for (let c = 0; c < 3; c++) { let q = 0; for (let i = 0; i < nv; i++, o += 2) pos[i * 3 + c] = (q += V.getInt16(o, true)) / 4000; } for (let c = 0; c < 3; c++) for (let i = 0; i < nv; i++) nor[i * 3 + c] = V.getInt8(o++) / 127; for (let i = 0; i < nv; i++) ao[i] = V.getUint8(o++) / 255; let q = 0; for (let i = 0; i < ni; i++, o += 2) idx[i] = q += V.getInt16(o, true); FIGS[id] = [{ pos, nor, ao, idx }]; } }).catch(e => { console.warn('statues', e); figs = null; }); const figure = id => FIGS[id] || [];
-import { U, rng, rgb, clamp, NOISE } from './core.js?v=62';
-import { crowd } from './human.js?v=62';
+import { STONE } from './refl.js?v=63';
+import { U, rng, rgb, clamp, NOISE } from './core.js?v=63';
+import { crowd } from './human.js?v=63';
 const PI = Math.PI, q90 = PI / 2, C = (h, k = 0) => surf(rgb(h), k), sh = (c, k) => surf([c[0] * k, c[1] * k, c[2] * k], c.k || 0), OUT = c => surf(c, (c.k || 0) + 20);
 // surfaces: 1 glazed tiles, 2 boards, 3 lit glass, 4 metal, 5 stone, 6 lattice to the daylight, 7 lamp, 8 slats, 9 grass, 10 brick, 11 water; +20 = open air
 function material(o) {
   const u = { uL: { value: o.lamps.map(l => new THREE.Vector4(...l)) }, uA: { value: new THREE.Vector3(...o.ambient) }, uW: { value: new THREE.Vector3(...o.warm) }, uEye: { value: new THREE.Vector3() }, uNight: U.night, uTime: U.time }, m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aS; varying float vS; varying vec3 vP, vNo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = aS; vP = position; vNo = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vS; varying vec3 vP, vNo; uniform vec4 uL[${o.lamps.length}]; uniform vec3 uA, uW, uEye; uniform float uNight, uTime;\n` + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vS; varying vec3 vP, vNo; uniform vec4 uL[${o.lamps.length}]; uniform vec3 uA, uW, uEye; uniform float uNight, uTime;\n` + NOISE + STONE).replace('#include <color_fragment>', `#include <color_fragment>
       { float s = floor(vS + .5), op = step(19.5, s); s -= 20. * op; vec3 n = normalize(vNo), V = uEye - vP; float dist = length(V); V /= dist; if (dot(n, V) < 0.) n = -n; vec3 c = diffuseColor.rgb, em = vec3(0.); float gl = 0., nr = 1. - smoothstep(10., 34., dist);
         vec2 w = abs(n.y) > .7 ? vP.xz : vec2(abs(n.x) > abs(n.z) ? vP.z : vP.x, vP.y); float gr = fbm(w * 1.7 + vP.y);
         if (s == 1.) { vec2 q = w / .3, f = abs(fract(q) - .5); float g = smoothstep(.47, .492, max(f.x, f.y)) * nr; c *= .84 + .3 * h21(floor(q)) * (.4 + .6 * nr) - .1 * gr; c = mix(c, c * .45, g); gl = .34 * (1. - g); }
         else if (s == 2.) { vec2 q = abs(n.y) > .7 ? vP.zx : w; float b = q.x / .17, g = smoothstep(.44, .49, abs(fract(b) - .5)) * nr; c *= .76 + .34 * h21(vec2(floor(b), 3.)) + .16 * vn(vec2(b * 3., q.y * .7)); c *= 1. - .55 * g; gl = .07; }
         else if (s == 3.) { em = c * (.4 + .3 * gr) * (.75 + .25 * sin(w.x * 9.)); gl = .6; }
         else if (s == 4.) gl = .9;
-        else if (s == 5.) c *= .72 + .46 * gr + .12 * vn(vP.xz * 30. + vP.y * 34.) * nr;
+        else if (s == 5.) { vec4 o = oldStone(vP, n.y, 1.7); c *= o.x * 1.06; c = mix(c, vec3(.56, .56, .46), o.y * .16); float hh = o.w * 1.3; vec3 sx = dFdx(vP), sy = dFdy(vP), r1 = cross(sy, n), r2 = cross(n, sx); float dt = dot(sx, r1); vec3 gd = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); n = normalize(abs(dt) * n - gd * nr); }
         else if (s == 6.) { float t = abs(n.y) > .7 ? atan(vP.z, vP.x) * 9. : length(vP.xz) > 20.5 && abs(length(vP.xz) - 21.9) < .4 || length(vP.xz) < 20.4 ? atan(vP.z, vP.x) * length(vP.xz) : w.x; vec2 f = abs(fract(vec2(t, vP.y) / vec2(.62, .42)) - .5); float h = smoothstep(.4, .33, f.x) * smoothstep(.36, .28, f.y); vec3 sky = mix(vec3(1.05, 1.02, .9), vec3(.03, .045, .09), uNight); h *= mix(.55, 1., smoothstep(60., 8., dist)); c *= .9; em = sky * h; c *= 1. - h; }
         else if (s == 7.) em = c * 1.6;
         else if (s == 8.) { float g = smoothstep(.3, .46, abs(fract(w.x / .13) - .5)); c *= 1. - .6 * g * nr; gl = .12; }

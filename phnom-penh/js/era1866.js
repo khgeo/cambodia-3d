@@ -1,7 +1,7 @@
 // 1866: the court comes down the river. Wooden houses crowd the bank, and lanterns must be lit before the boats pass.
 import * as THREE from 'three';
-import { U, PHONE, Builder, rgb, clamp, lerp } from './core.js?v=62';
-import { eraKit, WOOD, WOOD2, TH, TH2, MAT } from './erakit.js?v=62';
+import { U, PHONE, Builder, rgb, clamp, lerp } from './core.js?v=63';
+import { eraKit, WOOD, WOOD2, TH, TH2, MAT } from './erakit.js?v=63';
 export function makeEra1866(scene, { plan, kit }) {
   const near = (x, z) => { let b = 1e9, k = 0; for (let s = 0; s < plan.len; s += 6) { const q = plan.at(s, 0), d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < b) { b = d; k = s; } } return k; }, sE = near(880, -330), dir = near(560, -900) < sE ? 1 : -1, RUN = 640, WL = -1.1, S = u => clamp(sE + dir * (u - RUN), 1, plan.len - 1), at = (u, o) => plan.at(S(u), o);
   // [u along the run, o inland] of a point, from a table of the bank line
