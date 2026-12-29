@@ -76,3 +76,4 @@ body.ride #card.ins{top:88px}
 @media(pointer:coarse){.visit #stick{display:block;position:fixed;z-index:5}.visit #hud{display:none}}
 @media(max-width:640px){.seg button{padding:5px 7px!important;font-size:12px}#vc{top:84px}#vb{left:12px;right:auto;justify-content:flex-start;max-width:none}#vm{left:12px;right:auto;max-height:52vh}#vc .b{max-height:34vh}#vp{left:140px;right:10px;bottom:30px;width:auto;transform:none}#vt{top:47%}.visit #hint{top:auto;bottom:52px;left:150px;right:10px;width:auto;max-width:none;transform:none}#ve{left:auto;right:16px;bottom:200px;transform:none}}
 #card .fl .pl{background:rgba(227,181,82,.22);color:var(--gold);font-weight:600}
+#card .rr .r{margin-top:0}#card .rr{margin-top:6px}
