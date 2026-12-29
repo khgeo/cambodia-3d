@@ -1,8 +1,8 @@
 // The 1960s: the real streets round the new monument, with low villas, a few cars and cyclos, and a band on the lawn.
 import * as THREE from 'three';
-import { U, PHONE, Builder, rgb, clamp, lerp, rng, hash } from './core.js?v=61';
-import { LB, K, surf } from './landmarks.js?v=61';
-import { crowd } from './human.js?v=61';
+import { U, PHONE, Builder, rgb, clamp, lerp, rng, hash } from './core.js?v=62';
+import { LB, K, surf } from './landmarks.js?v=62';
+import { crowd } from './human.js?v=62';
 export function makeEra1960(scene, { city, roads, mat, env }) {
   const G = new THREE.Group(), R = rng(1960), CX = 348.6, CZ = 617.1, B = new LB(); G.name = 'era1960'; scene.add(G); const CL = h => surf(rgb(h), 7), WALL = [0xf1ead8, 0xe9d9b0, 0xf4efe4, 0xdfe5df, 0xe8c98f, 0xd9e2e6, 0xefd9cf].map(CL), gl = surf(rgb(0x3b4c55), 8), tile = [0xa8553a, 0x9a4a34, 0xb0623f].map(h => surf(rgb(h), 1)), wh = CL(0xf6f2e8), dk = CL(0x5a5247), SH = [0x3f7a6a, 0x4a6f8a, 0x8a3f34, 0x6a7a3a].map(CL);
   let n = 0; for (const b of city.list) { const d = Math.hypot(b.cx - CX, b.cz - CZ); if (d > 640 || b.royal || b.A < 28) continue; n++; const r0 = b.ring, big = b.A > 420, sk = big ? 1 : .93, r = r0.map(p => [b.cx + (p[0] - b.cx) * sk, b.cz + (p[1] - b.cz) * sk]), area = r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0), sg = area > 0 ? 1 : -1, s = hash(b.cx, b.cz), s2 = hash(b.cz, b.cx), fl = big ? (s < .4 ? 3 : 2) : s < .55 ? 2 : 1, H = fl * 3.3 + .3, w = WALL[s2 * 7 | 0]; if (sg < 0) r.reverse();

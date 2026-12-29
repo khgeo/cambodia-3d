@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2317211d'/><path d='M16 4l2 7 5 4-2 3 4 4-2 5H9l-2-5 4-4-2-3 5-4z' fill='%23e3b552'/></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Moul&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <script>
 window.DL = (() => { // [file, size]: bump ?v= here and in the js when a file changes
   const F = [['data/city.json?v=2', 1544], ['data/roads.json?v=2', 1098], ['data/streets.bin.gz?v=2', 1084], ['data/open.bin?v=1', 684], ['data/people.bin.gz?v=1', 467], ['data/land.json?v=2', 114], ['data/places.json?v=2', 32], ['data/facades.json?v=2', 10], ['data/river.json?v=2', 7]];
@@ -24,9 +24,9 @@ window.DL = (() => { // [file, size]: bump ?v= here and in the js when a file ch
 <canvas id="c" tabindex="0" aria-label="3D map of Phnom Penh"></canvas>
 <div id="labels" aria-hidden="true"></div>
 <header id="top"><button id="brand" class="brand"></button>
-  <div class="seg" id="mode"><button data-m="map"></button><button data-m="ride"></button><button data-m="play"></button></div>
+  <div class="seg" id="mode"><button data-m="map"></button><button data-m="ride"></button><button data-m="visit"></button><button data-m="play"></button></div>
   <div class="tools"><button id="bt" class="ic"></button><button id="bw" class="ic"></button><button id="bl" class="ic tx"></button><button id="bi" class="ic"></button></div></header>
-<section id="intro"><h1 id="t1"></h1><p id="t2"></p><div id="go" hidden><button class="pri" data-g="tour"></button><button data-g="map"></button><button data-g="ride"></button><button data-g="play"></button></div><div id="load"><i></i></div><small id="ls"></small></section>
+<section id="intro"><h1 id="t1"></h1><p id="t2"></p><div id="go" hidden><button class="pri" data-g="tour"></button><button data-g="map"></button><button data-g="ride"></button><button data-g="visit"></button><button data-g="play"></button></div><div id="load"><i></i></div><small id="ls"></small></section>
 <nav id="find"><div id="chips"></div><div id="res" hidden></div></nav>
 <div id="xt"></div>
 <aside id="card" hidden></aside>
@@ -38,5 +38,5 @@ window.DL = (() => { // [file, size]: bump ?v= here and in the js when a file ch
 <div id="rtools"><button id="rh" class="ic"></button><button id="rv" class="ic"></button><button id="rr" class="ic"></button></div>
 <dialog id="about"></dialog>
 <footer id="attr"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, Overture Maps, imagery Esri, Maxar, Earthstar Geographics</footer>
-<script type="module" src="js/main.js?v=61"></script>
+<script type="module" src="js/main.js?v=62"></script>
 </body></html>
