@@ -1,11 +1,11 @@
 // 33,000 mapped footprints raised into shophouses, villas, condos and towers. Windows, balconies, shutters and
 // shop fronts are drawn in the shader; round the viewer real balconies, awnings, Khmer signs, tanks and wires are added.
 import * as THREE from 'three';
-import { HIDE, LOWZ, ROWS, OUNALOM, OU_HIDE } from './landmarks.js?v=65';
-import { crowd, KINDS } from './human.js?v=65';
-import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=65';
-import { REFL, REFL_U, RELIEF } from './refl.js?v=65';
-import { lite, U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=65';
+import { HIDE, LOWZ, ROWS, OUNALOM, OU_HIDE } from './landmarks.js?v=66';
+import { crowd, KINDS } from './human.js?v=66';
+import { parkedBike, vehicleMat, carPack } from './vehicles.js?v=66';
+import { REFL, REFL_U, RELIEF } from './refl.js?v=66';
+import { lite, U, dec, Grid, NOISE, hash, rng, clamp, Builder, rgb, shade, mix3, area, pause, PHONE, inRing } from './core.js?v=66';
 const WALL = [0xe8e6df, 0xf0eee8, 0xe9ddb8, 0xd9d8d2, 0xf1e7cd, 0xe3c77e, 0xecebe6, 0xcdd2d0, 0xe2b48c, 0xd5dfe2, 0xf3f0e8, 0xc8c4ba, 0xdfd9cc, 0xb7cfc4].map(rgb);
 const ROOF = [0x9c3f38, 0xa84c42, 0x8a4038, 0x86a9bd, 0x5f8a78, 0xcfccc4, 0xb9b6ae, 0xd9d6ce, 0x6f94ad, 0x8f8a80].map(rgb);
 const TOWER = [0x9fb4c2, 0xb9c4c7, 0xcfcabd, 0xddd7ca, 0xa9b8b2, 0xe5e1d6].map(rgb);
@@ -17,7 +17,7 @@ export const FACADE = `
   if (st > -.5) {
     float dr = vn(vec2(vF.x * 21. + sd * 50., vF.y * .5)); wall *= 1. - .34 * smoothstep(.5, .85, dr) * smoothstep(.1, .95, fr.y) * (.5 + grime);
     vec3 c = wall; float win = 0.;
-    float L = -1., tone = 1., sgn = 0.; if (st < .5) { float pick = floor(sd * 7.99); if (r2 > .8) pick = floor(h21(ce * 2.3 + sd * 9.) * 7.99); L = ce.y >= 1. ? pick : 8. + floor(fract(r1 * 7.3 + sd) * 7.99); sgn = ce.y < 1. ? 1. : 0.; }
+    float L = -1., tone = 1., sgn = 0.; if (st < .5) { float pick = floor(sd * 7.99); if (r2 > .8) pick = floor(h21(ce * 2.3 + sd * 9.) * 7.99); L = ce.y >= 1. ? pick : 8. + floor(fract(ce.x * .618034 + sd * 57.31) * 7.99); sgn = ce.y < 1. ? 1. : 0.; }
     else if (st < 1.5) L = sd > .74 && ce.y > .5 ? 17. : r1 > .74 ? 16. : 18.;
     else if (st > 2.5 && st < 3.5) L = sd > .45 ? 19. : 20.; else if (st > 5.5) L = sd > .5 ? 21. : 22.; else if (st > 4.5) L = r1 > .24 ? (ce.y < 1. && r2 > .6 ? 24. : 23.) : 18.; else if (st > 3.5) L = 25.;
     if (L >= 0. && uPanOn > .5) { vec2 pu = vF.xy; if (st > .5 && st < 1.5 && L > 17.5) pu.x += floor(r2 * 4.) * .25; vec4 tx = textureGrad(uPan, vec3(pu, L), dFdx(vF.xy), dFdy(vF.xy)); float pm = smoothstep(.62, .96, tx.a); win = 1. - smoothstep(.06, .3, tx.a); if (((st > .5 && st < 1.5) || (st > 4.5 && st < 5.5)) && L != 17.) tx.rgb = mix(vec3(.72), tx.rgb, mix(1., .55, pm)); vec3 paint = wall * (st > .5 && st < 1.5 ? 1.12 : 1.22); if ((st > .5 && st < 1.5) || (st > 3.5 && st < 4.5)) paint = mix(paint, vec3(dot(paint, vec3(.33))), .5); if (st < .5) { float k = h21(vec2(floor(sd * 91.), 3.)); tx.rgb *= mix(vec3(1.), .75 + .5 * vec3(h21(vec2(sd, 1.)), h21(vec2(sd, 2.)), h21(vec2(sd, 5.))), (1. - pm) * step(1., ce.y) * .55); } c = tx.rgb * mix(vec3(1.), paint, pm); if (L == 17.) c *= .55 + .5 * grime;
@@ -120,11 +120,16 @@ export async function makeCity(D, scene, roads, ground, prog, FC, more = [], RV,
 }
 
 /* ---------- street detail round the viewer ---------- */
-const WORDS = ['កាហ្វេ', 'គុយទាវ', 'ឱសថស្ថាន', 'បាយសាច់ជ្រូក', 'ជាងកាត់សក់', 'លាងឡាន', 'ជួសជុលម៉ូតូ', 'ហាងមាស', 'សម្លៀកបំពាក់', 'បណ្ណាគារ', 'ទឹកអំពៅ', 'ផ្ទះសំណាក់', 'លក់គ្រឿងសំណង់', 'ហាងទូរស័ព្ទ', 'នំប៉័ង', 'ភោជនីយដ្ឋាន'];
+const fr = v => v - Math.floor(v);
+// store, closed shutter, stock room, glass front, green room with chairs, half shutter, tyres, closed folding door
+const FRONT = ['grocery', 'tailor', 'grocery', 'glass', 'cafe', 'grocery', 'repair', 'tailor'];
+export const shopOf = (b, bay) => { const s = Math.round(b.s * 10000) * .0001, p = Math.floor(fr(bay * .618034 + s * 57.31) * 7.99), k = FRONT[p]; return k === 'glass' ? (fr(bay * .618034 + s * 23.17) > .5 ? 'phone' : 'pharmacy') : k; };
+// what stands on the board, by kind of shop: 16 words, each in four colours
+const SIGNS = { grocery: ['ហាងទំនិញ', 'គ្រឿងទេស', 'ភេសជ្ជៈ', 'នំប៉័ង'], cafe: ['កាហ្វេ', 'គុយទាវ', 'បាយសាច់ជ្រូក', 'ភោជនីយដ្ឋាន'], tailor: ['ជាងកាត់ដេរ', 'សម្លៀកបំពាក់'], pharmacy: ['ឱសថស្ថាន'], phone: ['ហាងទូរស័ព្ទ', 'ទូរស័ព្ទ និងស៊ីមកាត'], repair: ['ជួសជុលម៉ូតូ', 'ប៉ះកង់', 'គ្រឿងបន្លាស់ម៉ូតូ'] }, WORDS = Object.values(SIGNS).flat();
 const SC = [['#a51c1c', '#fff'], ['#12467f', '#fff'], ['#e0a81a', '#7a1010'], ['#17663a', '#fff'], ['#f3efe6', '#a51c1c'], ['#5b2a72', '#ffe9a8'], ['#0d5d6b', '#fff'], ['#c4561a', '#fff']];
 export function makeStreet(scene, city, roads) {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1024; const g = cv.getContext('2d'); // 4 x 16 signs
-  for (let k = 0; k < 64; k++) { const x = k % 4 * 256, y = (k >> 2) * 64, [b, f] = SC[(k * 5 + (k >> 3)) % 8]; g.fillStyle = b; g.fillRect(x, y, 256, 64); g.fillStyle = f; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${k % 3 ? 30 : 34}px "Kantumruy Pro", sans-serif`; g.fillText(WORDS[(k * 7 + (k >> 4)) % 16], x + 128, y + 34, 236); }
+  for (let k = 0; k < 64; k++) { const x = k % 4 * 256, y = (k >> 2) * 64, [b, f] = SC[WORDS[k >> 2] === 'ឱសថស្ថាន' ? 3 : (k * 5 + (k >> 2)) % 8]; g.fillStyle = b; g.fillRect(x, y, 256, 64); g.fillStyle = f; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${k % 3 ? 30 : 34}px "Kantumruy Pro", sans-serif`; g.fillText(WORDS[k >> 2], x + 128, y + 34, 236); }
   const st = new THREE.CanvasTexture(cv); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 8;
   const sm = new THREE.MeshStandardMaterial({ map: st, roughness: .6, emissiveMap: st, emissive: 0xffffff, emissiveIntensity: 0, side: THREE.DoubleSide }), vm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide }), lm = new THREE.LineBasicMaterial({ color: 0x15171a, transparent: true, opacity: .8 }), lamp = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
   const CS = 90, live = new Map(), done = new Map(), wire = new Map(); let last = null;
@@ -141,7 +146,7 @@ export function makeStreet(scene, city, roads) {
         if (R() < .72 && !real) { const w = AWN[R() * 6 | 0], ad = Math.min(1.4 + R(), room + .6); B.quad(P(a, .05, fh * .93), P(e, .05, fh * .93), P(e, ad, fh * .78), P(a, ad, fh * .78), w); B.quad(P(a, ad, fh * .78), P(e, ad, fh * .78), P(e, ad, fh * .7), P(a, ad, fh * .7), shade(w, .85)); }
         for (let f = 1; f < fl && !real; f++) { const y = f * fh; slab(a + .06, e - .06, 0, dep, y - .14, y + .02, b.col); const n = 7; slab(a + .06, e - .06, dep - .05, dep, y + .92, y + .98, rl); if (R() < .35) slab(a + .06, e - .06, dep - .06, dep, y, y + .92, shade(b.col, .95)); else for (let j = 0; j <= n; j++) { const u = a + .08 + (bw - .16) * j / n; B.quad(P(u - .02, dep, y), P(u + .02, dep, y), P(u + .02, dep, y + .94), P(u - .02, dep, y + .94), rl); }
           if (R() < .35) slab(a + bw * .3, a + bw * .3 + .8, .1, .5, y + 2.2, y + 2.75, [.72, .72, .7]); if (R() < .3) for (let j = 0; j < 3; j++) slab(a + .4 + j * .5, a + .7 + j * .5, dep - .3, dep - .06, y + .98, y + 1.4, [.08, .2 + .1 * R(), .06]); }
-        if (R() < .62 && !real) { const y0 = fh * .97, y1 = y0 + .85, o = dep * .15 + .14 + (fl > 1 ? dep : 0), i = R() * 64 | 0, u0 = i % 4 / 4, v0 = 1 - (i >> 2) / 16; const v = [P(a + .25, o, y0), P(e - .25, o, y0), P(e - .25, o, y1), P(a + .25, o, y1)], t = [[u0, v0 - 1 / 16], [u0 + .25, v0 - 1 / 16], [u0 + .25, v0], [u0, v0]]; for (const j of [0, 1, 2, 0, 2, 3]) { sp.push(...v[j]); su.push(...t[j]); } }
+        if (R() < .62 && !real) { const y0 = fh * .97, y1 = y0 + .85, o = dep * .15 + .14 + (fl > 1 ? dep : 0), ws = SIGNS[shopOf(b, k)], i = WORDS.indexOf(ws[R() * ws.length | 0]) * 4 + (R() * 4 | 0), u0 = i % 4 / 4, v0 = 1 - (i >> 2) / 16; const v = [P(a + .25, o, y0), P(e - .25, o, y0), P(e - .25, o, y1), P(a + .25, o, y1)], t = [[u0, v0 - 1 / 16], [u0 + .25, v0 - 1 / 16], [u0 + .25, v0], [u0, v0]]; for (const j of [0, 1, 2, 0, 2, 3]) { sp.push(...v[j]); su.push(...t[j]); } }
         if (room > 2 && R() < .8) { const m = 1 + (R() * 3 | 0); for (let j = 0; j < m; j++) { const o = Math.min(room - .1, 2.1); const w = P(a + .5 + j * .75 + R() * .15, o, .06); w[1] = roads.top(w[0], w[2]) + .01; if (!clearOf(w[0], w[2], .5)) continue; const hh = Math.atan2(nx, nz) + Math.PI * (R() < .6) + (R() - .5) * .35; bikes[R() * 4 | 0].push([...w, hh]); obs.push([w[0], w[2], hh, .9, .3]); } }
         else if (room > 2.2 && R() < .5 && clearOf(...(q => [q[0], q[2]])(P(a + bw / 2, room - .7, 0)), 1)) { const [x, , z] = P(a + bw / 2, room - .7, 0), gy = roads.top(x, z); obs.push([x, z, Math.atan2(nx, nz) + Math.PI / 2, .75, .5]); const k = [rgb(0xb8342c), rgb(0x2d6fae), rgb(0x2f8a4e), rgb(0xd8a020)][R() * 4 | 0]; B.cyl(.025, .025, 2.3 + gy, x, 0, z, POLE, 5); for (let q = 0; q < 8; q++) { const u = q / 8 * 6.283, v = (q + 1) / 8 * 6.283; B.tri([x + Math.cos(u) * 1.25, 2.1, z + Math.sin(u) * 1.25], [x, 2.55, z], [x + Math.cos(v) * 1.25, 2.1, z + Math.sin(v) * 1.25], q % 2 ? k : rgb(0xe8e4d8)); } B.at(x, gy, z, Math.atan2(nx, nz), q => { q.box(1.3, .5, .6, 0, .42, .15, rgb(0xaeb3b7)); q.box(1.3, .4, .03, 0, .95, .42, rgb(0x5f7480)); q.box(1.34, .04, .64, 0, 1.35, .15, k); }); }
         if (R() < .28 && room > 1.6) for (let j = 0; j < 3; j++) { const u = a + .6 + R() * (bw - 1.2), o = 1 + R() * (room - .8), cq = P(u + .21, o + .21, 0); if (obs.some(e => Math.hypot(e[0] - cq[0], e[1] - cq[2]) < .85) || !clearOf(cq[0], cq[2], .35)) continue; obs.push([cq[0], cq[2], 0, 0, .3]); const gy = roads.top(cq[0], cq[2]); if (R() < .62) sit.push([cq[0] + nx * .02, cq[2] + nz * .02, Math.atan2(nx, nz), 1]); else if (R() < .4) sit.push([cq[0] + nx * .75, cq[2] + nz * .75, Math.atan2(-nx, -nz), 0]); const k = [rgb(0xb3261e), rgb(0x23518f), rgb(0xd9d6cf)][R() * 3 | 0]; slab(u, u + .42, o, o + .42, gy + .4, gy + .44, k); slab(u + .03, u + .39, o, o + .03, gy + .44, gy + .82, k); for (const [e, f] of [[0, 0], [.38, 0], [0, .38], [.38, .38]]) slab(u + e, u + e + .04, o + f, o + f + .04, gy, gy + .4, k); }

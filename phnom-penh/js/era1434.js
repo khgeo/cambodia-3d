@@ -1,9 +1,9 @@
 // 1434: the hill is raised higher and crowned with a temple, the ground is built up behind a moat, and elephants bring the timber.
 import * as THREE from 'three';
-import { U, PHONE, rgb, clamp, lerp, smooth } from './core.js?v=65';
-import { eraKit, WOOD, WOOD2 } from './erakit.js?v=65';
-import { makeElephant } from './elephant.js?v=65';
-import { makePuffs } from './puffs.js?v=65';
+import { U, PHONE, rgb, clamp, lerp, smooth } from './core.js?v=66';
+import { eraKit, WOOD, WOOD2 } from './erakit.js?v=66';
+import { makeElephant } from './elephant.js?v=66';
+import { makePuffs } from './puffs.js?v=66';
 export function makeEra1434(scene, { kit, hill }) {
   const [HX, HZ] = hill, WL = -.7, CX = HX + 178, CZ = HZ + 46, GZ = HZ + 6, box = (x, z) => { const a = Math.abs(x - CX) - 104, b = Math.abs(z - CZ) - 92; return Math.max(a, b) < 0 ? Math.max(a, b) : Math.hypot(Math.max(a, 0), Math.max(b, 0)); }, PIT = [[HX - 66, HZ + 128, 34], [HX - 118, HZ + 74, 22]], ns = (x, z) => Math.sin(x * .043 + 2) * Math.cos(z * .035) * .4 + Math.sin(x * .1 + z * .08) * .12;
   const Y = (x, z) => { const r = Math.hypot(x - HX, z - HZ), sd = box(x, z), way = Math.abs(z - GZ) < 6; let y = .45 + ns(x, z) * .5; if (sd < 3) y = lerp(y, 1.55 + ns(x, z) * .15, clamp((3 - sd) / 3, 0, 1)); if (sd > 2 && sd < 17 && !way) y = lerp(y, -2.4, Math.sin(clamp((sd - 2) / 15, 0, 1) * Math.PI) ** .6); if (way && x > HX + 40 && sd > -2) y = Math.max(y, 1.1); for (const [a, b, q] of PIT) { const d = Math.hypot(x - a, z - b) / q; if (d < 1.3) y -= 2.3 * Math.exp(-((d / .85) ** 6)); } if (r < 74) y += 17.5 * smooth(clamp((70 - r) / 54, 0, 1)) + (r < 66 && r > 18 ? .18 * Math.sin(r * 1.3) : 0); return y; };
