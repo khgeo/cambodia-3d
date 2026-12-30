@@ -1,12 +1,12 @@
 // "Guardians of Phnom Penh": you are the stone lion of Wat Phnom. Gather lotus lights, scatter the mist with your roar, ride through the time gate.
 import * as THREE from 'three';
-import { U, NOISE, PHONE, Builder, rng, rgb, clamp, lerp } from './core.js?v=66';
-import { makeLion } from './lion.js?v=66';
-import { makeEra1372 } from './era1372.js?v=66';
-import { makeFight } from './fight.js?v=66';
-import { makeEra1434 } from './era1434.js?v=66';
-import { makeEra1866 } from './era1866.js?v=66';
-import { makeEra1960, makeFinale } from './era1960.js?v=66';
+import { U, NOISE, PHONE, Builder, rng, rgb, clamp, lerp } from './core.js?v=67';
+import { makeLion } from './lion.js?v=67';
+import { makeEra1372 } from './era1372.js?v=67';
+import { makeFight } from './fight.js?v=67';
+import { makeEra1434 } from './era1434.js?v=67';
+import { makeEra1866 } from './era1866.js?v=67';
+import { makeEra1960, makeFinale } from './era1960.js?v=67';
 const TX = {
   play: ['Play', 'លេង'], title: ['Guardians of Phnom Penh', 'អ្នកយាមភ្នំពេញ'], ch: ['Chapter 1: The Hill of Penh', 'ជំពូកទី ១៖ ភ្នំដូនពេញ'],
   i1: ['Midnight at Wat Phnom. A grey mist called the Forgetting is creeping through the city.', 'ពាក់កណ្ដាលអធ្រាត្រ នៅវត្តភ្នំ។ អ័ព្ទពណ៌ប្រផេះ ឈ្មោះ «ការភ្លេចភ្លាំង» កំពុងលូនចូលទីក្រុង។'],

@@ -1,6 +1,6 @@
 // The guardian lion of Wat Phnom, alive: carved stone parts on joints, with a walk, a gallop, a leap and a roar.
 import * as THREE from 'three';
-import { U, NOISE, Builder, rgb, clamp, lerp } from './core.js?v=66';
+import { U, NOISE, Builder, rgb, clamp, lerp } from './core.js?v=67';
 const S0 = rgb(0x9a9284), S1 = rgb(0xada593), S2 = rgb(0x857d70), GO = rgb(0xc99a3a), DK = rgb(0x2a2320), TE = rgb(0xe9e2cf);
 export function stone(uA, uC, uF) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84, metalness: .02 });

@@ -1,8 +1,8 @@
 // Shared pieces for the past worlds: ground, water, forest, reeds, stilt houses, boats, fires and villagers.
 import * as THREE from 'three';
-import { U, NOISE, PHONE, Builder, Grid, rng, rgb, clamp, lerp, hash } from './core.js?v=66';
-import { crowd } from './human.js?v=66';
-import { makePuffs } from './puffs.js?v=66';
+import { U, NOISE, PHONE, Builder, Grid, rng, rgb, clamp, lerp, hash } from './core.js?v=67';
+import { crowd } from './human.js?v=67';
+import { makePuffs } from './puffs.js?v=67';
 const up = new THREE.Vector3(0, 1, 0);
 export const WOOD = rgb(0x6b4c32), WOOD2 = rgb(0x825f3f), TH = rgb(0x9a8254), TH2 = rgb(0x7d683f), MAT = rgb(0xb59a68);
 export function flameMat() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: U.time }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: NOISE + 'varying vec2 u; uniform float uTime; void main(){ vec2 p = u; float n = vn(vec2(p.x * 5., p.y * 3.5 - uTime * 2.6)), w = (1. - p.y) * .42 * (.7 + .6 * n), a = smoothstep(w, w * .3, abs(p.x - .5 + (n - .5) * .3 * p.y)); gl_FragColor = vec4(mix(vec3(1.6, .35, .04), vec3(1.8, 1.1, .4), a * (1. - p.y)) * a * 1.2, 1.);\n#include <colorspace_fragment>\n}' }); }

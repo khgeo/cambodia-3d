@@ -2,8 +2,8 @@
 // with black hoods, underbone motorbikes. Cars are the real models of the main app (Comrade1280, CC BY 4.0).
 import * as THREE from 'three';
 import { loadCarPack } from '../../js/carpack.js';
-import { U, NOISE, Builder, rgb, shade, PHONE } from './core.js?v=66';
-import { REFL, REFL_U, REFL_V } from './refl.js?v=66';
+import { U, NOISE, Builder, rgb, shade, PHONE } from './core.js?v=67';
+import { REFL, REFL_U, REFL_V } from './refl.js?v=67';
 THREE.DefaultLoadingManager.setURLModifier(u => u.startsWith('models/') ? '../' + u : u); // the shared loader's paths start at the site root
 const mark = s => (...a) => { const c = rgb(a[0]); return c.map((v, i) => s[i] * (v + .004)); }, coat = c => c[0] < 0 ? c : [-(c[0] + .004), c[1], c[2]], chrome = mark([1, 1, -1]), glass = mark([1, -1, 1]), lampW = mark([-1, -1, 1]), lampR = mark([-1, 1, -1]);
 const vmat = (r = .5) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, metalness: .02, side: THREE.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, REFL_U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace(...REFL_V); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; float mC = 0., mG = 0., mK = 0., mL = 0.;\n' + NOISE + REFL).replace('#include <color_fragment>', `{ vec3 a = abs(vColor); bvec3 n = lessThan(vColor, vec3(-.0005)); if (n.x && n.y) mL = 1.; else if (n.x && n.z) mL = 2.; else if (n.x) mC = 1.; else if (n.y) mG = 1.; else if (n.z) mK = 1.; diffuseColor.rgb = a; }`)

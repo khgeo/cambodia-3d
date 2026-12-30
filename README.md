@@ -16,7 +16,7 @@ Pick any area in Cambodia on a satellite map and turn it into a 3D scene. The sc
 - Real building fronts: 100 buildings around Phsar Thmei, Monivong and Norodom carry their own street photos (Mapillary, kaart_2, CC BY-SA 4.0; see `phnom-penh/data/CREDITS.md`), with heights measured from the rooflines.
 - Traffic and people: vehicles keep lanes, stop at red lights and give way; people wait at the kerb and cross in gaps.
 - Every shophouse can be entered in Visit mode. The shop inside (grocery, café, tailor, pharmacy, phone shop or motorbike repair) matches its front and signboard. Rooms are an example, not a real address.
-- **3D models for Blender:** open [the model list](https://khgeo.github.io/cambodia-3d/phnom-penh/?models) and pick a temple, building, statue or vehicle, or click any building on the map and press **3D model**. You get one `.glb` file in metres with its textures inside. In Blender choose File, Import, glTF 2.0. Tested with Blender 5.3. The models are simplified, many heights and details are estimated, and each file carries its credit: keep it when you share the model. Footprints are © OpenStreetMap contributors (ODbL) or from Overture Maps, and a few fronts use street photos under CC BY-SA 4.0. The cars are by Comrade1280 (CC BY 4.0) and are not in the list.
+- **3D models for Blender:** open [the model list](https://khgeo.github.io/cambodia-3d/phnom-penh/?models) and pick a temple, building, statue or vehicle, or click any building on the map and press **3D model**. You get one `.glb` file in metres with its textures inside. In Blender choose File, Import, glTF 2.0. Tested with Blender 5.3. They are free for non-commercial use with credit to YAM Sarath, under [CC BY-NC 4.0](LICENSE.md). The models are simplified, many heights and details are estimated, and each file carries its credit: keep it when you share the model. Footprints are © OpenStreetMap contributors (ODbL) or from Overture Maps, and a few fronts use street photos under CC BY-SA 4.0. The cars are by Comrade1280 (CC BY 4.0) and are not in the list.
 - Vehicles: the main app's car models, plus remorks, white three-wheelers and motorbikes modelled from openly licensed photos on Wikimedia Commons. No Google Street View content is used.
 - Estimated: most building heights (1,001 are mapped), windows, shop signs and trees.
 
@@ -307,3 +307,6 @@ cd tools && python extract.py cambodia-latest.osm.pbf && python tile.py
 ## Credits
 Imagery © Esri, Maxar, Earthstar Geographics (or © Google) · Terrain: Mapzen / AWS Terrain Tiles · © OpenStreetMap contributors (ODbL) · Three.js, MapLibre GL JS.
 Geoinformatics and Research Lab, Department of Geography and Land Management, RUPP.
+
+## Licence
+The 3D models are © YAM Sarath, [CC BY-NC 4.0](LICENSE.md): free for non-commercial use with credit. Map data, photos and models by others keep their own licences, listed in [LICENSE.md](LICENSE.md).

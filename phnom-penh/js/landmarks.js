@@ -1,7 +1,7 @@
 // Hand-built landmarks and a pagoda kit: concave Khmer roofs in tiers, chofa horns, spires, stupas.
 import * as THREE from 'three';
-import { inRing, U, Builder, rgb, shade as shade0, clamp, dec, NOISE } from './core.js?v=66';
-import { RELIEF, STONE } from './refl.js?v=66';
+import { inRing, U, Builder, rgb, shade as shade0, clamp, dec, NOISE } from './core.js?v=67';
+import { RELIEF, STONE } from './refl.js?v=67';
 // a colour can carry a surface: 1 roof tiles, 2 pierced lattice, 3 carved gold, 4 stone courses, 5 grass, 6 louvres
 export const shade = (c, k) => { const o = shade0(c, k); o.k = c.k; return o; }, surf = (c, k) => { const o = [...c]; o.k = k; return o; };
 export class LB extends Builder { constructor() { super(); this.s = []; } v(x, y, z, c) { super.v(x, y, z, c); this.s.push(c.k || 0); } build(soft) { const g = super.build(soft); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(this.s), 1)); return g; } }

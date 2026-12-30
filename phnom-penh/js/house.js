@@ -1,8 +1,8 @@
 // A Phnom Penh shophouse you can walk through: a shop open to the street, stairs, the family home above and a balcony. An example home in the usual long and narrow plan, not a real address.
 import * as THREE from 'three';
-import { LB, surf } from './landmarks.js?v=66';
-import { rng, rgb } from './core.js?v=66';
-import { bike } from './vehicles.js?v=66';
+import { LB, surf } from './landmarks.js?v=67';
+import { rng, rgb } from './core.js?v=67';
+import { bike } from './vehicles.js?v=67';
 const PI = Math.PI, q90 = PI / 2, C = (h, k = 0) => surf(rgb(h), k), sh = (c, k) => surf([c[0] * k, c[1] * k, c[2] * k], c.k || 0), OUT = c => surf(c, (c.k || 0) + 20);
 export const X = 2.25, F2 = 3.7, SHOPS = ['grocery', 'cafe', 'tailor', 'pharmacy', 'phone', 'repair'];
 export function house(kind = 'grocery', seed = 3) {

@@ -1,6 +1,6 @@
 // A working elephant with a mahout's cloth, that walks, swings its trunk and drags a log.
 import * as THREE from 'three';
-import { U, NOISE, Builder, rgb, clamp } from './core.js?v=66';
+import { U, NOISE, Builder, rgb, clamp } from './core.js?v=67';
 let G = null, mat = null; const GR = rgb(0x6f6a66), GD = rgb(0x57524f), PK = rgb(0x9a7f78), IV = rgb(0xe8dfc8), CL = rgb(0x9a2f2a), GO = rgb(0xc9a03a), WD = rgb(0x6b4a30);
 function parts() { if (G) return G; mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;\n' + NOISE).replace('#include <color_fragment>', '#include <color_fragment>\n{ float n = fbm(vP.zy * 3. + vP.x * 2.), w = abs(vn(vP.zy * vec2(5., 13.) + vP.x * 3.) - .5); diffuseColor.rgb *= .75 + .5 * n; diffuseColor.rgb *= .82 + .18 * smoothstep(.0, .1, w); }'); };
   const mk = fn => { const b = new Builder(); fn(b); return b.build(.8); }, el = (b, x, y, z, a, c, d, k, n = 14) => b.geo(new THREE.SphereGeometry(1, n, Math.round(n * .7)).scale(a, c, d).translate(x, y, z), k);
